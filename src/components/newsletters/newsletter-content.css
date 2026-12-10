@@ -41,3 +41,6 @@ body:has(.newsletter-cover-dialog[open]){overflow:hidden}
 .article-byline .article-author-name{display:flex;align-items:center;gap:8px}
 .article-author-name>a{display:inline-flex;align-items:center;text-underline-offset:3px}
 .article-author-name>a:hover{text-decoration:underline}
+.article-author-trigger{display:inline-flex;align-items:center;border:0;background:none;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.article-author-name .article-author-trigger{text-decoration:underline;text-underline-offset:3px}
+.article-author-trigger:hover{color:#07527c}
