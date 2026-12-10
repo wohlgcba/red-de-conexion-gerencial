@@ -54,12 +54,16 @@ function NewsletterEditorForm({ editorialItem, minor = false }: { editorialItem?
   const [minorNote, setMinorNote] = useState('')
   const [title, setTitle] = useState(existing?.title ?? '')
   const [subtitle, setSubtitle] = useState(existing?.subtitle ?? '')
+  const [section, setSection] = useState<PortalSection>(() => existing
+    ? existing.section ?? COMMUNITY_SECTION
+    : !isAdmin || !portalReady ? COMMUNITY_SECTION
+      : PORTAL_SECTIONS.find(entry => entry.id === params.get('seccion'))?.id ?? PORTAL_SECTIONS[0].id)
   const inheritedTags = existing ? publicationTags(existing) : []
-  const [tags, setTags] = useState(inheritedTags)
+  const [tags, setTags] = useState<string[]>(() => existing || section === COMMUNITY_SECTION
+    ? inheritedTags
+    : PORTAL_SECTIONS.filter(entry => entry.id === section).map(entry => entry.title))
   const availableTags = [...new Set([...topics, ...inheritedTags])]
   const topic = tags[0] ?? ''
-  const [section, setSection] = useState<PortalSection>(() => existing?.section
-    ?? (existing || !isAdmin || !portalReady ? COMMUNITY_SECTION : PORTAL_SECTIONS.find(entry => entry.id === params.get('seccion'))?.id ?? 'conocimiento-en-red'))
   const [savedAttachments, setSavedAttachments] = useState(existing?.attachments ?? [])
   const [pendingAttachments, setPendingAttachments] = useState<AttachmentUpload[]>([])
   const [content, setContent] = useState(existing?.body.join('\n\n') ?? '')

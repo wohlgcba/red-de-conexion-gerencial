@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { portalTagKey, portalTagLink, publicationTags } from '../src/config/portal.ts'
+import { PORTAL_SECTIONS, portalTagKey, portalTagLink, portalTopic, primaryPortalSection, publicationInSection, publicationTags } from '../src/config/portal.ts'
 import { groupNewsletters, publishedByDate, topicLink } from '../src/components/newsletters/catalogModel.ts'
 import { tematica } from '../src/config/tematicas.ts'
 
@@ -11,6 +11,20 @@ test('publication tags include secondary and legacy values, normalize names and 
   assert.deepEqual(publicationTags({ topic: 'Sin temática', tags: ['', '#sin tematica'] }), [])
   assert.equal(portalTagKey(tags[1]), 'comunicacion')
   assert.equal(new URL(portalTagLink(tags[3]), 'https://red.example').searchParams.get('tematica'), 'I+D / Áreas')
+})
+
+test('section cards use the approved axes and retain the section for community submissions', () => {
+  assert.deepEqual(PORTAL_SECTIONS.map(section => section.title), [
+    'Liderazgo y equipos', 'Gestión', 'Comunicación', 'Bienestar y desarrollo', 'Innovación', 'Intercambio',
+  ])
+  const existing = { topic: 'Gestión', tags: ['Gestión', 'Innovación'], section: 'conocimiento-en-red' }
+  assert.equal(primaryPortalSection(existing).title, 'Gestión')
+  assert.deepEqual(PORTAL_SECTIONS.filter(section => publicationInSection(existing, section)).map(section => section.title), ['Gestión', 'Innovación'])
+  const contribution = { topic: 'Liderazgo y equipos', section: 'comparti-con-la-red' }
+  assert.equal(primaryPortalSection(contribution).title, 'Intercambio')
+  assert.deepEqual(PORTAL_SECTIONS.filter(section => publicationInSection(contribution, section)).map(section => section.title), ['Liderazgo y equipos', 'Intercambio'])
+  assert.equal(portalTopic('#Experiencias'), 'Intercambio')
+  assert.deepEqual(publicationTags({ topic: 'Experiencias', tags: ['intercambio'] }), ['Intercambio'])
 })
 
 const item = (id, topic, date, authorId = 'one', status = 'publicado') => ({ id, topic, date, authorId, status })

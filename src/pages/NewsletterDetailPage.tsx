@@ -11,7 +11,7 @@ import { getNewsletterAuthor, isOwnNewsletter } from '../utils/newsletterAuthor'
 import { NewsletterArticle } from '../components/newsletters/NewsletterArticle'
 import { NewsletterReactions } from '../components/newsletters/NewsletterReactions'
 import { recordActivity } from '../services/metrics'
-import { COMMUNITY_SECTION, PORTAL_SECTIONS, portalTagKey, publicationTags } from '../config/portal'
+import { primaryPortalSection, portalTagKey, publicationTags } from '../config/portal'
 
 export function NewsletterDetailPage() {
   const { id } = useParams()
@@ -24,7 +24,7 @@ export function NewsletterDetailPage() {
   const item = published && params.get('version') === 'propuesta' && isOwnNewsletter(published, currentPersonId, user.id) ? published.workingCopy ?? published : published
   if (!item || item.status !== 'publicado' && !isOwnNewsletter(item, currentPersonId, user.id) && !isAdmin) return <Surface className="not-found"><h1>Publicación no encontrada</h1><Link to="/portal">Volver al Portal</Link></Surface>
   const author = getNewsletterAuthor(item, people)
-  const section = PORTAL_SECTIONS.find(entry => entry.id === (item.section ?? COMMUNITY_SECTION))
+  const section = primaryPortalSection(item)
   const tagKeys = new Set(publicationTags(item).map(portalTagKey))
   const related = items.filter(entry => entry.id !== item.id && entry.status === 'publicado'
     && publicationTags(entry).some(tag => tagKeys.has(portalTagKey(tag)))).slice(0, 5)

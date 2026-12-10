@@ -10,7 +10,7 @@ import { useCatalog } from '../app/useCatalog'
 import { norm } from '../utils/format'
 import { getNewsletterAuthor } from '../utils/newsletterAuthor'
 import { recordActivity } from '../services/metrics'
-import { COMMUNITY_SECTION, PORTAL_SECTIONS, PORTAL_TOPICS, portalTagKey, portalTagLink, portalTopic, publicationTags } from '../config/portal'
+import { COMMUNITY_SECTION, PORTAL_SECTIONS, PORTAL_TOPICS, portalTagKey, portalTagLink, portalTopic, publicationInSection, publicationTags } from '../config/portal'
 import '../components/newsletters/newsletter-catalog.css'
 import './portal.css'
 
@@ -23,19 +23,20 @@ export function NewslettersPage() {
   const selectedTopic = params.has('tematica') ? portalTopic(params.get('tematica') ?? '') : ''
   const section = PORTAL_SECTIONS.find(entry => entry.id === params.get('seccion'))
   const theme = PORTAL_TOPICS.find(entry => entry.title === selectedTopic)
+  const resourceTheme = theme ?? section
   const organization = params.get('organismo') ?? ''
   const sort = params.get('orden') ?? ''
   const published = publishedByDate(items)
   const featured = published.find(item => item.featured)
   const listing = Boolean(section || selectedTopic || query.trim() || organization || sort || params.get('vista') === 'todas')
-  const publishSection = isAdmin && portalReady ? section?.id ?? 'conocimiento-en-red' : COMMUNITY_SECTION
+  const publishSection = isAdmin && portalReady ? section?.id ?? PORTAL_SECTIONS[0].id : COMMUNITY_SECTION
   const canPublish = isAdmin && portalReady || Boolean((isAdmin || currentPersonId) && (!section || section.id === COMMUNITY_SECTION))
   const topics = [...new Set([...PORTAL_TOPICS.map(entry => entry.title), ...published.flatMap(publicationTags)])]
   const organizations = [...new Set(published.map(item => getNewsletterAuthor(item, people).ministry))].filter(Boolean).sort()
   const results = published.filter(item => {
     const author = getNewsletterAuthor(item, people)
     const tags = publicationTags(item)
-    return (!section || (item.section ?? COMMUNITY_SECTION) === section.id)
+    return (!section || publicationInSection(item, section))
       && (!selectedTopic || (selectedTopic === 'Sin temática' ? tags.length === 0 : tags.some(tag => portalTagKey(tag) === portalTagKey(selectedTopic)))) && (!organization || author.ministry === organization)
       && (!searchQuery || norm([item.title, item.subtitle, ...tags, author.name, author.ministry, item.summary].join(' ')).includes(searchQuery))
   })
@@ -66,7 +67,7 @@ export function NewslettersPage() {
         </div>
         <div className="newsletter-topic-grid">{PORTAL_SECTIONS.map(entry => <PortalSectionCard
           key={entry.id} section={entry} people={people}
-          items={published.filter(item => (item.section ?? COMMUNITY_SECTION) === entry.id)}
+          items={published.filter(item => publicationInSection(item, entry))}
         />)}</div>
       </section>
       <nav className="portal-tag-filters" aria-label="Filtrar publicaciones por etiqueta">
@@ -77,11 +78,9 @@ export function NewslettersPage() {
     </> : <>
       <Surface className="portal-listing-heading">
         <Link to="/portal"><ArrowLeft size={17} aria-hidden="true" /> Volver al Portal</Link>
-        <h2>{section?.title ?? (query.trim() ? 'Resultados de búsqueda' : 'Publicaciones')}</h2>
-        {section && <p>{section.description}</p>}
-        {theme && <>
-          {'resource' in theme && <a className="portal-resource" href={theme.resource.url} target="_blank" rel="noreferrer">{theme.resource.title}</a>}
-        </>}
+        <h2>{section?.title ?? (query.trim() ? 'Resultados de búsqueda' : theme?.title ?? 'Publicaciones')}</h2>
+        {(section || theme) && <p>{(section ?? theme)?.description}</p>}
+        {resourceTheme && 'resource' in resourceTheme && <a className="portal-resource" href={resourceTheme.resource.url} target="_blank" rel="noreferrer">{resourceTheme.resource.title}</a>}
       </Surface>
       {section?.id === COMMUNITY_SECTION && <CommunityPublishingGuide />}
       <Surface className="newsletter-catalog-results">
