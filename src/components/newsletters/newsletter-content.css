@@ -28,3 +28,12 @@
 .newsletter-video{justify-items:start;padding:12px;border:1px solid #dce9f4;border-radius:10px}
 .newsletter-video iframe{width:100%;aspect-ratio:16/9;min-height:200px;border:0;border-radius:8px;background:#092d48}
 .newsletter-video a{display:inline-flex;align-items:center;gap:6px;color:#0064a2;text-decoration:underline;font-size:.87rem}
+
+.article-cover-trigger{position:relative;display:block;width:100%;min-width:0;padding:0;border:0;background:none;text-align:left;cursor:zoom-in;border-radius:8px}
+.article-cover-trigger>span{position:absolute;right:10px;bottom:10px;display:grid;place-items:center;width:34px;height:34px;border-radius:8px;background:#081d31d9;color:white}
+.article-cover-trigger:focus-visible,.newsletter-cover-close:focus-visible{outline:3px solid #50a5d3;outline-offset:3px}
+.newsletter-cover-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:clamp(12px,3vw,36px);border:0;background:#07131e;color:white}
+.newsletter-cover-dialog[open]{display:grid;place-items:center}
+.newsletter-cover-dialog img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
+.newsletter-cover-close{position:absolute;top:16px;right:16px;min-width:44px;padding:8px;background:#fff}
+body:has(.newsletter-cover-dialog[open]){overflow:hidden}
