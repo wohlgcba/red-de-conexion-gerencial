@@ -37,3 +37,7 @@
 .newsletter-cover-dialog img{display:block;width:auto;height:auto;max-width:100%;max-height:100%;object-fit:contain}
 .newsletter-cover-close{position:absolute;top:16px;right:16px;min-width:44px;padding:8px;background:#fff}
 body:has(.newsletter-cover-dialog[open]){overflow:hidden}
+
+.article-byline .article-author-name{display:flex;align-items:center;gap:8px}
+.article-author-name>a{display:inline-flex;align-items:center;text-underline-offset:3px}
+.article-author-name>a:hover{text-decoration:underline}
