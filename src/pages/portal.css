@@ -3,12 +3,12 @@
 .portal-view-all{display:inline-flex;align-items:center;gap:6px}
 .portal-tag-filters,.portal-publication-tags,.portal-tag-options{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
 .portal-tag-filters{margin:10px 0}
-.portal-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid #cfe2ef;border-radius:999px;background:#edf7fc;color:#075886;font-size:.78rem;line-height:1.35}
+.portal-tag{display:inline-flex;align-items:center;gap:6px;padding:4px 9px;border:1px solid var(--line-strong);border-radius:999px;background:var(--tint);color:var(--blue-deep);font-size:.78rem;line-height:1.35}
 a.portal-tag:hover,.portal-tag-options label:hover{border-color:#428bb1;background:#deeff9}
-.portal-view-all{margin-left:auto;color:#075886;font-size:.86rem;text-decoration:underline}
+.portal-view-all{margin-left:auto;color:var(--blue-deep);font-size:.86rem;text-decoration:underline}
 .portal-listing-heading{display:grid;gap:6px;padding:19px}
 .portal-listing-heading h2{font-size:1.5rem;color:#073b68;font-weight:700}
-.portal-listing-heading>a{display:flex;gap:6px;align-items:center;justify-self:start;color:#075886}
+.portal-listing-heading>a{display:flex;gap:6px;align-items:center;justify-self:start;color:var(--blue-deep)}
 .portal-listing-heading>a:hover,.portal-listing-heading .portal-resource{text-decoration:underline}
 .portal-filters{display:flex;flex-wrap:wrap;gap:8px}
 .portal-filters .select-wrap{flex:1;min-width:150px}
@@ -17,8 +17,8 @@ a.portal-tag:hover,.portal-tag-options label:hover{border-color:#428bb1;backgrou
 .portal-tag-picker p,.portal-tag-picker summary,.portal-tag-picker li{font-size:.82rem}
 .portal-tag-options label{cursor:pointer;font-size:.8rem}
 .portal-tag-options label:has(input:checked){background:#d8eefc;border-color:#428bb1}
-.editor-fields .portal-tag-options input{width:auto;height:auto;margin:0;appearance:auto;accent-color:#075886}
-.portal-tag-picker summary{cursor:pointer;color:#075886}
+.editor-fields .portal-tag-options input{width:auto;height:auto;margin:0;appearance:auto;accent-color:var(--blue-deep)}
+.portal-tag-picker summary{cursor:pointer;color:var(--blue-deep)}
 .portal-tag-picker details>div{margin:7px 0}
 .portal-tag-picker ul{padding-left:22px;list-style:disc}
 

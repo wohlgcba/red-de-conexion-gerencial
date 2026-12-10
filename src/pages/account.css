@@ -5,19 +5,19 @@
 .account-identity { display: flex; align-items: center; gap: 20px; padding: 8px 0 22px; min-width: 0; }
 .account-identity .header-avatar, .account-identity .header-avatar-photo { width: 90px !important; height: 90px !important; font-size: 28.8px !important; border: 1px solid #d8e4ea; }
 .account-identity > div { min-width: 0; }
-.account-identity h2 { font-size: 26.4px; font-weight: 600; color: #073168; line-height: 1.35; overflow-wrap: anywhere; }
+.account-identity h2 { font-size: 26.4px; font-weight: 600; color: var(--ink); line-height: 1.35; overflow-wrap: anywhere; }
 .account-identity p { margin-top: 4px; color: #396b9c; font-size: 16.8px; line-height: 1.5; }
 .account-identity span:not(.avatar) { display: flex; align-items: flex-start; gap: 7px; margin-top: 8px; color: #56789b; font-size: 14.4px; line-height: 1.5; }
 .account-identity svg { flex: none; margin-top: 2px; }
-.account-profile-section { padding: 20px 0; border-top: 1px solid #e5eef5; }
+.account-profile-section { padding: 20px 0; border-top: 1px solid var(--line-soft); }
 .account-profile-section h3 { font-size: 18px; font-weight: 600; margin-bottom: 13px; }
 .account-profile-section p { color: #56769b; font-size: 14.4px; line-height: 1.7; white-space: pre-line; overflow-wrap: anywhere; }
 .account-profile-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 20px; }
 .account-profile-fields dt, .account-access-card dt { color: #56789b; font-size: 13.2px; margin-bottom: 6px; }
-.account-profile-fields dd { margin: 0; padding: 10px 12px; background: #f0f7fb; border-radius: 7px; font-size: 14.4px; color: #315d8a; line-height: 1.5; overflow-wrap: anywhere; }
+.account-profile-fields dd { margin: 0; padding: 10px 12px; background: var(--tint); border-radius: 7px; font-size: 14.4px; color: #315d8a; line-height: 1.5; overflow-wrap: anywhere; }
 .account-profile-topics { display: flex; flex-wrap: wrap; gap: 8px; }
 .account-profile-topics .chip { white-space: normal; text-align: left; }
-.account-profile-note { padding: 13px 16px; margin-bottom: 16px; background: #edf8ff; border: 1px solid #dcecf7; border-radius: 9px; color: #426d98; font-size: 14.4px; line-height: 1.6; }
+.account-profile-note { padding: 13px 16px; margin-bottom: 16px; background: var(--tint); border: 1px solid var(--line); border-radius: 9px; color: var(--slate); font-size: 14.4px; line-height: 1.6; }
 .account-access-aside { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .account-access-card { padding: 20px; min-width: 0; }
 .account-access-card h2 { display: flex; align-items: center; gap: 10px; font-size: 19.2px; font-weight: 600; margin-bottom: 18px; }

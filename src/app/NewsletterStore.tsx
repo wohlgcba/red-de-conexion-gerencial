@@ -11,6 +11,7 @@ import { recordActivity } from '../services/metrics'
 import type { Directorate, Newsletter, NewsletterStatus, Person } from '../types'
 import { CatalogContext } from './useCatalog'
 import { DirectoryLoading } from '../components/directory/DirectoryLoading'
+import { PageLoading } from '../components/common/PageLoading'
 import { removeUnattachedFiles } from '../services/portalAttachments'
 import { NewsletterCatalogError, NewsletterCatalogLoading } from '../components/newsletters/NewsletterCatalogStates'
 import { Link, Navigate } from 'react-router-dom'
@@ -46,7 +47,8 @@ export type Store = {
   refresh: () => Promise<void>
   signOut: () => Promise<void>
   savePerson: (person: Parameters<typeof catalog.savePerson>[0]) => Promise<void>
-  deletePerson: (id: string) => Promise<void>
+  deactivatePerson: (id: string) => Promise<void>
+  restorePerson: (id: string) => Promise<void>
   upsert: (item: Newsletter) => Promise<string>
   updateStatus: (id: string, status: NewsletterStatus) => Promise<void>
   duplicate: (id: string) => Promise<string>
@@ -180,7 +182,7 @@ export function NewsletterProvider({ children }: { children: ReactNode }) {
   if (authLoading) return <div className="auth-screen">Verificando sesión...</div>
   if (!user) return <LoginPage />
   if (recoveringUserId === user.id) return <div className="auth-screen"><div className="auth-card"><div className="auth-brand">Red Gerencial y Mandos Medios del GCBA</div><h1>Restablecer contraseña</h1><p>Elegí una contraseña nueva para tu cuenta. Esto no cambia el estado de tu solicitud de ingreso.</p><PasswordChangeForm recovery onComplete={async () => { rememberRecovery(null); setRecoveringUserId(null); await refresh() }} /><button className="btn btn-outline auth-signout" onClick={() => void requireSupabase().auth.signOut()}>Cerrar sesión</button></div></div>
-  if (dataLoading) return window.location.pathname.replace(/\/$/, '') === '/directorio' ? <DirectoryLoading /> : window.location.pathname.replace(/\/$/, '') === '/portal' ? <NewsletterCatalogLoading /> : <div className="auth-screen">Cargando la Red...</div>
+  if (dataLoading) return window.location.pathname.replace(/\/$/, '') === '/directorio' ? <DirectoryLoading /> : window.location.pathname.replace(/\/$/, '') === '/portal' ? <NewsletterCatalogLoading /> : <PageLoading label="Cargando la Red…" />
   if (directoryGate && directoryGate !== 'approved') return <div className="auth-screen"><div className="auth-card"><div className="auth-brand">Red Gerencial y Mandos Medios del GCBA</div><h1>{directoryGate === 'pending' ? 'Solicitud pendiente de aprobación' : directoryGate === 'suspended' ? 'Acceso suspendido' : 'Solicitud no aprobada'}</h1><p>{directoryGate === 'pending' ? 'Tu solicitud está en revisión por la administración de la Red. Podrás ingresar cuando se apruebe el acceso.' : 'Contactá a la administración de la Red para consultar el estado de tu acceso.'}</p><div className="auth-actions"><Link className="btn btn-primary" to="/solicitar-acceso?vista=solicitud">Ver mi solicitud</Link><button className="btn btn-outline" onClick={() => void refresh()}>Actualizar estado</button><button className="btn btn-ghost" onClick={() => void requireSupabase().auth.signOut()}>Cerrar sesión</button></div></div></div>
   if (error && window.location.pathname.replace(/\/$/, '') === '/portal') return <NewsletterCatalogError onRetry={() => void refresh()} onSignOut={() => void requireSupabase().auth.signOut()} />
   if (error) return <div className="auth-screen"><div className="auth-card"><h1>No se pudieron cargar los datos</h1><p>{error}</p><div className="auth-actions"><button className="btn btn-primary" onClick={() => void refresh()}>Reintentar</button><button className="btn btn-outline" onClick={() => void requireSupabase().auth.signOut()}>Salir</button></div></div></div>
@@ -192,7 +194,8 @@ export function NewsletterProvider({ children }: { children: ReactNode }) {
     saveProfilePhoto: async file => { await profilePhotos.saveProfilePhoto(file, user.id); await refresh() },
     signOut: async () => { const { error: signOutError } = await requireSupabase().auth.signOut(); if (signOutError) throw signOutError },
     savePerson: async person => { await catalog.savePerson(person); await refresh() },
-    deletePerson: async id => { await catalog.deletePerson(id); await refresh() },
+    deactivatePerson: async id => { await catalog.setPersonListed(id, false, 'Baja registrada desde el Directorio de la Red.'); await refresh() },
+    restorePerson: async id => { await catalog.setPersonListed(id, true, 'Baja revertida desde el Directorio de la Red.'); await refresh() },
     upsert: async item => { const id = await catalog.saveNewsletter(item); await refresh(); return id },
     updateStatus: async (id, status) => { const item = items.find(entry => entry.id === id); if (!item) throw new Error('Publicación no encontrada'); await catalog.updateNewsletterStatus(item, status); await refresh() },
     duplicate: async id => {

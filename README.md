@@ -31,6 +31,15 @@ El ingreso abre `/portal`. Las publicaciones propias se gestionan en
 
 - Orden alfabético por **apellido A–Z o Z–A**; ante apellidos iguales, por nombre.
   También permite ordenar por actividad editorial reciente.
+- La búsqueda incluye nombre, cargo, dependencia y también los **temas de consulta**
+  (`advisory_topics`) y la descripción (`bio`). Cuando la coincidencia está en los temas,
+  la tarjeta muestra el fragmento que coincide.
+- La búsqueda, los filtros, el orden y la página se guardan en la URL (`buscar`,
+  `ministerio`, `secretaria`, `direccion`, `estado`, `orden`, `pagina`): se pueden
+  compartir y se conservan al volver atrás desde un perfil.
+- **Dar de baja** (administradores) no borra al integrante: usa la acción auditada
+  `admin_manage_member` (`deactivate`), suspende su acceso y se puede deshacer desde el
+  aviso o reactivar desde Administración.
 - “Breve descripción” muestra la respuesta completa a **“Los temas laborales por
   los que me pueden consultar son”** del formulario anterior (`advisory_topics`).
   Si falta, utiliza la descripción existente (`bio`).
@@ -71,7 +80,9 @@ mensaje para que el usuario lo envíe desde su correo; no envían invitaciones
 automáticamente.
 
 Los newsletters tienen editor de texto enriquecido, portadas, reacciones e
-historial editorial. Administración permite solicitar cambios, aprobar,
+historial editorial. El editor guarda una copia local en el navegador mientras se
+escribe, ofrece recuperarla al volver y avisa antes de cerrar la pestaña con cambios
+sin guardar. La copia no incluye la portada ni los adjuntos nuevos. Administración permite solicitar cambios, aprobar,
 corregir, ocultar, archivar y restaurar. Una edición pendiente conserva la versión
 publicada hasta su aprobación. El filtro editorial abre en **Todos**.
 
@@ -91,6 +102,8 @@ PDF e imágenes. Para Word y PowerPoint, se adjunta el original y una copia en P
 para la vista previa. Los archivos se guardan en el bucket privado
 `rcg-portal-attachments` y se abren con URLs firmadas de corta duración.
 Cada versión editorial conserva sus propios adjuntos.
+
+El listado del Portal se pagina de a 12 publicaciones (`pagina` en la URL).
 
 Para habilitar adjuntos y publicar en las secciones institucionales, aplicar `supabase/rcg_portal.sql` después de `supabase/rcg_editorial.sql`. Durante el despliegue previo a la migración, las publicaciones de texto siguen disponibles en **Compartí con la Red**.
 
@@ -141,6 +154,11 @@ persona y día en `rcg_private`; `scripts/import_metrics_history.py` aplica la
 migración y carga la historia de la Red anterior desde el XLSX local (ensayo
 con reversión por defecto, `--apply` para confirmar).
 
+`supabase/rcg_notifications_realtime.sql` (opcional, después de
+`rcg_administration_intake.sql`) envía los avisos nuevos en tiempo real por un canal
+privado de Supabase Realtime por usuario. Sin esta migración, los avisos se consultan
+cada 60 segundos y al volver a la pestaña.
+
 `supabase/rcg_directory_portal_activity.sql` requiere `rcg_metrics.sql`.
 Conserva el primer ingreso propio del nuevo portal en
 `rcg_private.portal_entries` y expone solo el indicador de uso mediante
@@ -161,6 +179,13 @@ npm run typecheck
 npm test
 npm run build
 ```
+
+Prettier está configurado (`.prettierrc.json`); `npm run format` formatea `src/`. Por ahora
+solo están formateados los archivos modificados recientemente.
+
+Los estilos nuevos usan los tokens de color y de movimiento definidos en `:root`
+(`src/index.css`). Las reglas de animación están en la skill del proyecto
+`.claude/skills/animaciones-red/SKILL.md`.
 
 `tests/` incluye pruebas del frontend, servicios y SQL con PGlite. También hay
 comprobaciones transaccionales en `supabase/rcg_*_check.sql`.

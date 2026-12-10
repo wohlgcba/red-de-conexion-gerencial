@@ -15,7 +15,7 @@ import './newsletter-content.css'
 const textOf = (doc: Node) => doc.textBetween(0, doc.content.size, '\n\n', '\n')
 
 export default function NewsletterRichTextEditor({ initialContent, disabled, onChange }: {
-  initialContent: string; disabled: boolean; onChange: (content: { html: string; text: string }) => void
+  initialContent: string; disabled: boolean; onChange: (content: { html: string; text: string }, edited: boolean) => void
 }) {
   const [link, setLink] = useState<LinkDraft | null>(null)
   const [notice, setNotice] = useState('')
@@ -42,8 +42,8 @@ export default function NewsletterRichTextEditor({ initialContent, disabled, onC
   const editor = useEditor({ extensions, content: initialContent, shouldRerenderOnTransaction: false,
     editorProps: { attributes: { class: 'newsletter-prose newsletter-editor-content', role: 'textbox', 'aria-label': 'Contenido de la publicación', 'aria-multiline': 'true', 'aria-describedby': 'newsletter-editor-count' },
       transformPastedHTML: sanitizeNewsletterHtml },
-    onCreate: ({ editor: instance }) => onChange({ html: sanitizeNewsletterHtml(instance.getHTML()), text: textOf(instance.state.doc) }),
-    onUpdate: ({ editor: instance }) => { setNotice(''); onChange({ html: sanitizeNewsletterHtml(instance.getHTML()), text: textOf(instance.state.doc) }) },
+    onCreate: ({ editor: instance }) => onChange({ html: sanitizeNewsletterHtml(instance.getHTML()), text: textOf(instance.state.doc) }, false),
+    onUpdate: ({ editor: instance }) => { setNotice(''); onChange({ html: sanitizeNewsletterHtml(instance.getHTML()), text: textOf(instance.state.doc) }, true) },
   })
   useEffect(() => { editor?.setEditable(!disabled) }, [editor, disabled])
   const state = useEditorState({ editor, selector: ({ editor: instance }) => instance ? {

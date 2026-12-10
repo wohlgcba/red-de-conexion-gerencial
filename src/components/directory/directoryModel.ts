@@ -1,5 +1,5 @@
 import type { Newsletter, Person } from '../../types'
-import { norm } from '../../utils/format'
+import { norm } from '../../utils/format.ts'
 
 export type DirectoryFilters = { ministry: string; secretariat: string; directorate: string; state: string }
 export type DirectorySort = 'recent' | 'az' | 'za'
@@ -9,6 +9,66 @@ const collator = new Intl.Collator('es-AR', { sensitivity: 'base', numeric: true
 
 export function directoryName(person: Pick<Person, 'familyName' | 'givenName' | 'name'>) {
   return [person.familyName.trim(), person.givenName.trim()].filter(Boolean).join(', ') || person.name.trim()
+}
+
+/** Texto en el que busca el Directorio: identidad, dependencia y temas de consulta. */
+export function directorySearchText(person: Person) {
+  return [
+    person.name, directoryName(person), person.familyName + ' ' + person.givenName, person.role,
+    person.ministry, person.secretariat, person.directorate, person.advisoryTopicsRaw ?? '', person.bio ?? '',
+  ].join(' ')
+}
+
+/** Devuelve el fragmento de los temas de consulta o la descripción que coincide con la búsqueda. */
+export function directoryKnowledgeMatch(person: Person, query: string) {
+  const search = norm(query.trim())
+  if (search.length < 2) return ''
+  const identity = norm([person.name, directoryName(person), person.familyName + ' ' + person.givenName, person.role, person.ministry, person.secretariat, person.directorate].join(' '))
+  if (identity.includes(search)) return ''
+  for (const source of [person.advisoryTopicsRaw ?? '', person.bio ?? '']) {
+    const at = norm(source).indexOf(search)
+    if (at < 0) continue
+    const start = Math.max(0, at - 40)
+    const end = Math.min(source.length, at + search.length + 60)
+    return `${start > 0 ? '…' : ''}${source.slice(start, end).replace(/\s+/g, ' ').trim()}${end < source.length ? '…' : ''}`
+  }
+  return ''
+}
+
+export type DirectoryState = { query: string; filters: DirectoryFilters; sort: DirectorySort; page: number }
+const URL_KEYS = { query: 'buscar', ministry: 'ministerio', secretariat: 'secretaria', directorate: 'direccion', state: 'estado', sort: 'orden', page: 'pagina' } as const
+
+/** Lee la búsqueda, los filtros, el orden y la página desde la URL del Directorio. */
+export function readDirectoryState(params: URLSearchParams): DirectoryState {
+  const sort = params.get(URL_KEYS.sort)
+  const state = params.get(URL_KEYS.state)
+  const page = Number.parseInt(params.get(URL_KEYS.page) ?? '', 10)
+  return {
+    query: params.get(URL_KEYS.query) ?? '',
+    filters: {
+      ministry: params.get(URL_KEYS.ministry) ?? '',
+      secretariat: params.get(URL_KEYS.secretariat) ?? '',
+      directorate: params.get(URL_KEYS.directorate) ?? '',
+      state: state === 'active' || state === 'inactive' ? state : '',
+    },
+    sort: sort === 'recent' || sort === 'za' ? sort : 'az',
+    page: Number.isFinite(page) && page > 1 ? page : 1,
+  }
+}
+
+/** Escribe el estado del Directorio en la URL, sin valores por defecto y conservando otros parámetros. */
+export function writeDirectoryState(params: URLSearchParams, state: DirectoryState) {
+  const next = new URLSearchParams(params)
+  const values: Record<keyof typeof URL_KEYS, string> = {
+    query: state.query, ministry: state.filters.ministry, secretariat: state.filters.secretariat,
+    directorate: state.filters.directorate, state: state.filters.state,
+    sort: state.sort === 'az' ? '' : state.sort, page: state.page > 1 ? String(state.page) : '',
+  }
+  for (const [field, key] of Object.entries(URL_KEYS) as [keyof typeof URL_KEYS, string][]) {
+    if (values[field]) next.set(key, values[field])
+    else next.delete(key)
+  }
+  return next
 }
 
 export function directoryOptions(people: Person[], filters: DirectoryFilters) {
@@ -37,7 +97,7 @@ export function getDirectoryResults(people: Person[], newsletters: Newsletter[],
     (!filters.ministry || person.ministry === filters.ministry) &&
     (!filters.secretariat || person.secretariat === filters.secretariat) &&
     (!filters.directorate || person.directorate === filters.directorate) &&
-    (!search || norm([person.name, directoryName(person), person.familyName + ' ' + person.givenName, person.role, person.ministry, person.secretariat, person.directorate].join(' ')).includes(search)),
+    (!search || norm(directorySearchText(person)).includes(search)),
   )
   const activity = new Map<string, string>()
   if (sort === 'recent') {

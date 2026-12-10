@@ -1,8 +1,9 @@
-import { NavLink, Outlet } from 'react-router-dom'
+import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { InfoFooter } from '../common/UI'
 import { useCatalog } from '../../app/useCatalog'
 import { HeaderUserArea } from './HeaderUserArea'
 import { EmailComposer } from '../common/EmailComposer'
+import { ErrorBoundary } from '../common/ErrorBoundary'
 import './header.css'
 
 const links = [
@@ -12,5 +13,53 @@ const links = [
 
 export function AppShell() {
   const { isAdmin } = useCatalog()
-  return <><EmailComposer /><div className="app-shell"><header className="app-header"><img className="header-network-logo" src="/assets/logo-red-gerencial-blanco.png" alt="" width={2497} height={1085} /><div className="header-title">Red Gerencial y Mandos Medios del GCBA</div><HeaderUserArea /></header><nav className="main-navigation" aria-label="Navegación principal">{links.map(([to, label]) => <NavLink key={to} to={to} className={({ isActive }) => `nav-pill ${isActive ? 'active' : ''}`}>{label}</NavLink>)}{isAdmin && <NavLink to="/administracion" className={({ isActive }) => `nav-pill ${isActive ? 'active' : ''}`}>Administración</NavLink>}{isAdmin && <NavLink to="/metricas" className={({ isActive }) => `nav-pill ${isActive ? 'active' : ''}`}>Métricas</NavLink>}</nav><main><Outlet /></main><InfoFooter>La Red Gerencial y Mandos Medios del GCBA reúne personas, proyectos y aprendizajes para fortalecer la gestión pública.</InfoFooter></div></>
+  const { pathname } = useLocation()
+  // La entrada animada se repite al cambiar de sección, no al filtrar dentro de la misma.
+  const section = pathname.split('/')[1] ?? ''
+  return (
+    <>
+      <EmailComposer />
+      <div className="app-shell">
+        <header className="app-header">
+          <img
+            className="header-network-logo"
+            src="/assets/logo-red-gerencial-blanco.png"
+            alt=""
+            width={2497}
+            height={1085}
+          />
+          <div className="header-title">Red Gerencial y Mandos Medios del GCBA</div>
+          <HeaderUserArea />
+        </header>
+        <nav className="main-navigation" aria-label="Navegación principal">
+          {links.map(([to, label]) => (
+            <NavLink key={to} to={to} className={({ isActive }) => `nav-pill ${isActive ? 'active' : ''}`}>
+              {label}
+            </NavLink>
+          ))}
+          {isAdmin && (
+            <NavLink to="/administracion" className={({ isActive }) => `nav-pill ${isActive ? 'active' : ''}`}>
+              Administración
+            </NavLink>
+          )}
+          {isAdmin && (
+            <NavLink to="/metricas" className={({ isActive }) => `nav-pill ${isActive ? 'active' : ''}`}>
+              Métricas
+            </NavLink>
+          )}
+        </nav>
+        <main>
+          <div className="route-enter" key={section}>
+            <ErrorBoundary resetKey={pathname}>
+              <Outlet />
+            </ErrorBoundary>
+          </div>
+        </main>
+        <InfoFooter>
+          La Red Gerencial y Mandos Medios del GCBA reúne personas, proyectos y aprendizajes para fortalecer la gestión
+          pública.
+        </InfoFooter>
+      </div>
+    </>
+  )
 }

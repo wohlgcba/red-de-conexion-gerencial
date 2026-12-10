@@ -1,7 +1,7 @@
 import { COMMUNITY_SECTION } from '../config/portal'
 import { requireSupabase, SCHEMA } from '../lib/supabase'
 import { AdministrationUnavailable } from './administration'
-import { newsletterRecord } from './newsletterRecords'
+import { newsletterRecord, newsletterRecords } from './newsletterRecords'
 import type { NewsletterRecord } from './newsletterRecords'
 import type { EditorialAction, EditorialDetail, EditorialFilters, EditorialIntent, EditorialPage, EditorialTray } from '../types/editorial'
 import type { Newsletter } from '../types'
@@ -33,7 +33,7 @@ export async function getEditorialDetail(id: string): Promise<EditorialDetail> {
       item: await newsletterRecord({ ...root, ...version.content, portal_section: version.content.portal_section, attachments: version.content.attachments, status: version.state === 'sustituida' ? 'borrador' : version.state, revision_id: version.id, revision_number: version.number, created_at: version.created_at, updated_at: version.created_at }) }))) }
 }
 export async function getMyEditorialWork(): Promise<Newsletter[]> {
-  try { return await Promise.all((await editorialRpc<NewsletterRecord[]>('editorial_my_work')).map(newsletterRecord)) }
+  try { return await newsletterRecords(await editorialRpc<NewsletterRecord[]>('editorial_my_work')) }
   catch (error) { if (error instanceof AdministrationUnavailable) return []; throw error }
 }
 export const saveEditorialNewsletter = (item: Newsletter, intent: EditorialIntent = item.status as EditorialIntent, note = '') => editorialRpc<string>('editorial_save', {

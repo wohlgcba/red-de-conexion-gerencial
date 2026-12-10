@@ -1,17 +1,17 @@
 .portal-attachments,.portal-attachment{display:grid;gap:10px}
-.portal-attachment{padding:10px;border:1px solid #dce9f4;border-radius:10px}
+.portal-attachment{padding:10px;border:1px solid var(--line);border-radius:10px}
 .portal-attachment-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 .portal-attachment-row>span,.portal-attachment-name{flex:1 1 200px;min-width:0;display:flex;align-items:center;gap:8px;overflow-wrap:anywhere}
-.portal-attachment-name{border:0;background:none;padding:6px 0;color:#0064a2;font:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.portal-attachment-name{border:0;background:none;padding:6px 0;color:var(--blue-strong);font:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .portal-attachment-row svg{flex:none}
 .portal-attachment-image{display:block;max-width:100%;max-height:72vh;object-fit:contain;justify-self:center}
 .portal-attachment-image-trigger{justify-self:center;min-width:0;border:0;border-radius:8px;padding:0;background:none;cursor:zoom-in}
-.portal-attachment-pdf{width:100%;height:65vh;border:1px solid #dce9f4;border-radius:8px}
-.portal-file-link{color:#0064a2;text-decoration:underline;justify-self:start}
+.portal-attachment-pdf{width:100%;height:65vh;border:1px solid var(--line);border-radius:8px}
+.portal-file-link{color:var(--blue-strong);text-decoration:underline;justify-self:start}
 
-.portal-attachment-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:#f2f8fc;color:#073168;overflow:hidden}
+.portal-attachment-dialog{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;border:0;padding:0;background:var(--tint);color:var(--ink);overflow:hidden}
 .portal-attachment-dialog[open]{display:flex;flex-direction:column}
-.portal-attachment-dialog-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid #dce9f4;background:#fff}
+.portal-attachment-dialog-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px;border-bottom:1px solid var(--line);background:#fff}
 .portal-attachment-dialog-header strong{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}
 .portal-attachment-dialog-content{display:flex;flex-direction:column;flex:1;min-height:0;gap:8px;padding:8px}
 .portal-attachment-dialog-content .portal-attachment-pdf{flex:1;min-height:0;height:auto}
@@ -19,6 +19,6 @@
 .portal-attachment-dialog-content .portal-file-link{align-self:flex-start}
 body:has(.portal-attachment-dialog[open]){overflow:hidden}
 .portal-attachment-field{display:grid;gap:8px}
-.portal-attachment-field small{color:#416a9f}
+.portal-attachment-field small{color:var(--muted)}
 .portal-attachment-field label{display:grid;gap:5px}
-.portal-attachment-field input[type=file]{max-width:100%;height:auto;padding:8px;color:#143d6b}
+.portal-attachment-field input[type=file]{max-width:100%;height:auto;padding:8px;color:var(--ink-strong)}

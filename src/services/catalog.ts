@@ -1,6 +1,6 @@
 import { COVER_BUCKET, requireSupabase, SCHEMA } from '../lib/supabase'
 import type { Directorate, Newsletter, NewsletterStatus, Person } from '../types'
-import { newsletterRecord } from './newsletterRecords'
+import { newsletterRecord, newsletterRecords } from './newsletterRecords'
 import type { NewsletterRecord } from './newsletterRecords'
 import { deleteEditorialDraft, getMyEditorialWork, saveEditorialNewsletter } from './editorial'
 
@@ -38,7 +38,7 @@ export async function getNewsletters(): Promise<Newsletter[]> {
   const { data, error } = await db().from('newsletters').select('*').order('updated_at', { ascending: false })
   check(error)
   const [items, work] = await Promise.all([
-    Promise.all(((data ?? []) as NewsletterRecord[]).map(newsletterRecord)), getMyEditorialWork(),
+    newsletterRecords((data ?? []) as NewsletterRecord[]), getMyEditorialWork(),
   ])
   const byId = new Map(work.map(item => [item.id, item]))
   return items.map(item => ({ ...item, workingCopy: byId.get(item.id) }))
@@ -73,10 +73,16 @@ export async function savePerson(person: Partial<Person> & Pick<Person, 'givenNa
   }
 }
 
-export async function deletePerson(id: string): Promise<void> {
-  const { data, error } = await db().from('people').delete().eq('id', id).select('id')
+/**
+ * Da de baja o reincorpora a un integrante sin borrar sus datos.
+ * Usa la acción administrativa auditada: la baja suspende el acceso y se puede deshacer.
+ */
+export async function setPersonListed(id: string, listed: boolean, note: string): Promise<void> {
+  const current = await db().from('people').select('version').eq('id', id).single()
+  check(current.error)
+  const { error } = await db().rpc('admin_manage_member', { p_id: id, p_version: (current.data as { version: number }).version, p_action: listed ? 'activate' : 'deactivate', p_note: note })
+  if (error?.code === '40001') throw new Error('Otro administrador modificó el perfil. Actualizá la página e intentá nuevamente.')
   check(error)
-  if (!data?.length) throw new Error('No se pudo eliminar el perfil.')
 }
 
 export async function uploadCover(file: File, userId: string): Promise<string> {

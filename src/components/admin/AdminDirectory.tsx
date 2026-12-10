@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { toast } from 'sonner'
 import type { ReactNode } from 'react'
 import { Clock3, FilePenLine, Info, RefreshCw, ShieldCheck, TriangleAlert, UserRoundPlus, UsersRound } from 'lucide-react'
 import { Button, Surface } from '../common/UI'
@@ -20,7 +21,6 @@ export function AdminDirectory({ navigation }: { navigation?: ReactNode }) {
   const [filtersByTray, setFiltersByTray] = useState<Record<AdminTray, Filters>>(() => Object.fromEntries(TRAYS.map(item => [item.id, { ...EMPTY_ADMIN_FILTERS, status: item.id === 'all' ? '' : 'open' }])) as Record<AdminTray, Filters>)
   const [selection, setSelection] = useState<Partial<Record<AdminTray, string>>>({})
   const [revision, setRevision] = useState(0)
-  const [toast, setToast] = useState('')
   const filters = filtersByTray[tray]
   const load = useCallback(() => listAdminRequests(tray, filters), [tray, filters])
   const query = useAdminQuery(load)
@@ -49,10 +49,9 @@ export function AdminDirectory({ navigation }: { navigation?: ReactNode }) {
           {query.loading || query.error ? <AdminLoadState loading={query.loading} error={query.error} retry={query.reload} /> : query.data && query.data.rows.length ? <><AdminRequestTable rows={query.data.rows} tray={tray} selected={selected} disabled={query.loading} onSelect={id => setSelection(previous => ({ ...previous, [tray]: id }))} /><AdminPagination page={filters.page} total={query.data.total} size={filters.pageSize} onPage={n => change('page', n)} onSize={n => change('pageSize', n)} /></> : <div className="administration-empty"><ShieldCheck size={32} /><h2>{query.data?.total ? 'Esta página no contiene registros.' : 'No hay solicitudes en esta bandeja.'}</h2><p>No encontramos registros con los filtros seleccionados. Las nuevas solicitudes de ingreso y los cambios institucionales aparecerán aquí.</p><Button onClick={() => change('clear')}>Limpiar filtros</Button></div>}
           </div>
         </Surface>
-        {selected && <AdminRequestDetail key={selected} id={selected} revision={revision} onClose={closeDetail} onChanged={saved => { query.reload(); setRevision(n => n + 1); if (saved) setToast('Decisión registrada correctamente.') }} />}
+        {selected && <AdminRequestDetail key={selected} id={selected} revision={revision} onClose={closeDetail} onChanged={saved => { query.reload(); setRevision(n => n + 1); if (saved) toast.success('Decisión registrada correctamente.') }} />}
       </div>
       <p className="administration-source-note"><Info size={17} /><span>{query.data?.sourceNotice || 'Las solicitudes y validaciones se consultan mediante funciones administrativas protegidas.'}</span></p>
     </>}
-    {toast && <div className="toast" role="status">{toast}<button type="button" aria-label="Cerrar mensaje" onClick={() => setToast('')}>×</button></div>}
   </div>
 }

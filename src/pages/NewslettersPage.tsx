@@ -1,7 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
+import { useAutoAnimate } from '@formkit/auto-animate/react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { ArrowLeft, ArrowRight, PencilLine, Search, UserRound } from 'lucide-react'
-import { FilterSelect, PageHeading, Surface } from '../components/common/UI'
+import { ArrowLeft, ArrowRight, BookOpen, PencilLine, Search, UserRound } from 'lucide-react'
+import { Button, FilterSelect, PageHeading, Surface } from '../components/common/UI'
+import { EmptyState } from '../components/common/EmptyState'
+import { Pagination } from '../components/common/Pagination'
+import { scrollToElement } from '../utils/motion'
 import { FeaturedNewsletter, NewsletterCard } from '../components/newsletters/NewsletterParts'
 import { CommunityPublishingGuide } from '../components/newsletters/CommunityPublishingGuide'
 import { LatestNewsletters, PortalSectionCard } from '../components/newsletters/NewsletterTopicSections'
@@ -13,6 +17,8 @@ import { recordActivity } from '../services/metrics'
 import { COMMUNITY_SECTION, PORTAL_SECTIONS, PORTAL_TOPICS, portalTagKey, portalTagLink, portalTopic, publicationInSection, publicationTags } from '../config/portal'
 import '../components/newsletters/newsletter-catalog.css'
 import './portal.css'
+
+const PORTAL_PAGE_SIZE = 12
 
 export function NewslettersPage() {
   const { people, currentPersonId, isAdmin, portalReady, items, user } = useCatalog()
@@ -42,13 +48,26 @@ export function NewslettersPage() {
   })
   if (sort === 'oldest') results.sort((a, b) => a.date.localeCompare(b.date))
   if (sort === 'title') results.sort((a, b) => a.title.localeCompare(b.title, 'es-AR'))
+  const pageCount = Math.max(1, Math.ceil(results.length / PORTAL_PAGE_SIZE))
+  const requestedPage = Number.parseInt(params.get('pagina') ?? '', 10)
+  const page = Math.min(Number.isFinite(requestedPage) && requestedPage > 1 ? requestedPage : 1, pageCount)
+  const visible = results.slice((page - 1) * PORTAL_PAGE_SIZE, page * PORTAL_PAGE_SIZE)
+  const resultsTop = useRef<HTMLDivElement>(null)
+  const [gridRef] = useAutoAnimate<HTMLDivElement>({ duration: 220, easing: 'ease-out' })
 
   const update = (field: string, value: string) => setParams(previous => {
     const next = new URLSearchParams(previous)
     if (value) next.set(field, value)
     else next.delete(field)
+    // Cambiar un filtro vuelve a la primera página de resultados.
+    if (field !== 'pagina') next.delete('pagina')
     return next
-  }, { replace: true })
+  }, { replace: field !== 'pagina' })
+  const changePage = (value: number) => {
+    update('pagina', value > 1 ? String(value) : '')
+    scrollToElement(resultsTop.current)
+  }
+  const clearFilters = () => setParams(new URLSearchParams({ vista: 'todas' }))
 
   return <div className="page-stack newsletter-catalog">
     <Surface className="newsletter-catalog-intro">
@@ -84,15 +103,21 @@ export function NewslettersPage() {
       </Surface>
       {section?.id === COMMUNITY_SECTION && <CommunityPublishingGuide />}
       <Surface className="newsletter-catalog-results">
-        <div className="portal-filters">
+        <div className="portal-filters" ref={resultsTop}>
           <FilterSelect value={section?.id ?? ''} onChange={event => update('seccion', event.target.value)} aria-label="Filtrar por sección"><option value="">Todas las secciones</option>{PORTAL_SECTIONS.map(entry => <option key={entry.id} value={entry.id}>{entry.title}</option>)}</FilterSelect>
           <FilterSelect value={selectedTopic} onChange={event => update('tematica', event.target.value)} aria-label="Filtrar por etiqueta"><option value="">Todas las etiquetas</option>{selectedTopic && !topics.includes(selectedTopic) && <option>{selectedTopic}</option>}{topics.map(value => <option key={value} value={value}>#{value}</option>)}</FilterSelect>
           <FilterSelect value={organization} onChange={event => update('organismo', event.target.value)} aria-label="Filtrar por organismo"><option value="">Todos los organismos</option>{organizations.map(value => <option key={value}>{value}</option>)}</FilterSelect>
           <FilterSelect value={sort} onChange={event => update('orden', event.target.value)} aria-label="Ordenar publicaciones"><option value="">Más recientes</option><option value="oldest">Más antiguas</option><option value="title">Título A-Z</option></FilterSelect>
         </div>
-        <p className="newsletter-results-count" role="status">{results.length} {results.length === 1 ? 'publicación' : 'publicaciones'}</p>
-        <div className="newsletter-grid">{results.map(item => <NewsletterCard key={item.id} item={item} />)}</div>
-        {!results.length && <p className="empty-results">No hay publicaciones para esta selección.</p>}
+        <p className="newsletter-results-count" role="status">{results.length > PORTAL_PAGE_SIZE
+          ? `Mostrando ${(page - 1) * PORTAL_PAGE_SIZE + 1}–${(page - 1) * PORTAL_PAGE_SIZE + visible.length} de ${results.length} publicaciones`
+          : `${results.length} ${results.length === 1 ? 'publicación' : 'publicaciones'}`}</p>
+        {results.length ? <div className="newsletter-grid" ref={gridRef}>{visible.map(item => <NewsletterCard key={item.id} item={item} />)}</div>
+          : <EmptyState icon={<BookOpen size={30} />} title="No hay publicaciones para esta selección."
+            action={<Button onClick={clearFilters}>Ver todas las publicaciones</Button>}>
+            Probá con otra búsqueda, cambiá los filtros o volvé a ver todo el Portal.
+          </EmptyState>}
+        <Pagination page={page} pageCount={pageCount} onChange={changePage} label="Paginación de publicaciones" />
       </Surface>
     </>}
   </div>

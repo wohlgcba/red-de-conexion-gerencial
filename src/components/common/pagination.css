@@ -1,0 +1,14 @@
+.pagination { display: flex; justify-content: space-between; align-items: center; gap: 12px; border-top: 1px solid var(--line-soft); margin-top: 22px; padding-top: 16px; }
+.pagination > div { display: flex; align-items: center; gap: 4px; }
+.pagination > .btn { min-height: 34px; font-size: 12px; padding: 7px 11px; gap: 5px; }
+.pagination > div button { min-width: 31px; height: 32px; padding: 0 5px; background: transparent; border: 1px solid transparent; border-radius: 8px; color: var(--slate); font-size: 13.2px; }
+.pagination > div button:hover { background: var(--tint); }
+.pagination > div button[aria-current="page"] { border-color: #a4d5f2; background: var(--sky); color: #07548d; font-weight: 600; }
+.pagination > div span { color: #6686a0; font-size: 13.2px; }
+@media (max-width: 650px) {
+  .pagination { gap: 4px; }
+  .pagination > .btn span { display: none; }
+  .pagination > .btn { padding: 5px; min-width: 28px; }
+  .pagination > div { gap: 1px; }
+  .pagination > div button { min-width: 24px; font-size: 12px; }
+}
