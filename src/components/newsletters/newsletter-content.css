@@ -1,3 +1,17 @@
+.detail-page {
+  width: min(100%, 1360px);
+  margin-inline: auto;
+}
+.detail-page .article-body > :is(.newsletter-prose, p, blockquote) {
+  width: 100%;
+  max-width: 82ch;
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+@media (min-width: 901px) {
+  .detail-page { width: min(94%, 1360px); }
+}
+
 .newsletter-prose { color: #244d84; font-size: 15.6px; line-height: 1.65; overflow-wrap: anywhere; }
 .newsletter-prose > * + * { margin-top: 12px; }
 .newsletter-prose p { font-size: inherit; line-height: inherit; white-space: pre-wrap; }
