@@ -11,7 +11,7 @@
 @media (min-width: 901px) {
   .detail-page { width: min(94%, 1360px); }
   .detail-page .article-body > :is(.newsletter-prose, p, blockquote) {
-    max-width: calc(25% + 61.5ch);
+    max-width: calc(43.75% + 46.125ch);
   }
 }
 
