@@ -9,7 +9,11 @@
   overflow-wrap: anywhere;
 }
 @media (min-width: 901px) {
-  .detail-page { width: min(94%, 1360px); }
+  /* Recupera un cuarto del espacio lateral libre de cada columna. */
+  .detail-page { width: min(95.5%, calc(25% + 1020px)); }
+  .detail-page .article-body > :is(.newsletter-prose, p, blockquote) {
+    max-width: calc(25% + 61.5ch);
+  }
 }
 
 .newsletter-prose { color: #244d84; font-size: 15.6px; line-height: 1.65; overflow-wrap: anywhere; }
