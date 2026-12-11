@@ -56,3 +56,17 @@ test('aplica Dotación y conserva lo cargado a mano para el editor', () => {
   assert.equal(manual.ministry, 'Ministerio de Educación', 'la carga manual se unifica con el nombre oficial')
   assert.equal(manual.orgSource, 'manual')
 })
+
+test('los filtros ofrecen solo nombres oficiales de Dotación', async () => {
+  const { directoryOptions } = await import('../src/components/directory/directoryModel.ts')
+  const people = applyOrganization(
+    [person('a', 'x'), person('b', 'Otro'), person('c', 'Cuenta de prueba'), person('d', 'Ministerio de Salud')],
+    [
+      { personId: 'a', ministry: 'Ministerio de Salud', path: '\\Ministerio de Salud\\SS Atención\\DG Hospitales\\GO Guardia', unit: 'GO Guardia' },
+    ],
+  )
+  const options = directoryOptions(people, { ministry: '', secretariat: '', directorate: '', state: '' })
+  assert.deepEqual(options.ministries, ['Ministerio de Salud'])
+  assert.deepEqual(options.secretariats, ['Subsecretaría Atención'])
+  assert.equal(people.length, 4, 'nadie desaparece del listado')
+})

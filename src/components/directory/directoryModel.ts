@@ -72,13 +72,18 @@ export function writeDirectoryState(params: URLSearchParams, state: DirectorySta
 }
 
 export function directoryOptions(people: Person[], filters: DirectoryFilters) {
-  const unique = (values: string[]) => [...new Set(values.filter(value => value.trim()))].sort(collator.compare)
+  // Las opciones salen solo de los nombres oficiales de Dotación: un valor escrito a mano que no
+  // coincide con ninguno ("Otro", "Cuenta de prueba") no se ofrece como filtro, aunque la persona
+  // siga apareciendo en el listado. Sin datos de Dotación se usan todos los valores.
+  const official = people.some(person => person.orgSource === 'dotacion') ? people.filter(person => person.orgSource === 'dotacion') : people
+  const allowed = (field: 'ministry' | 'secretariat' | 'directorate') => new Set(official.map(person => person[field]))
+  const unique = (values: string[], valid: Set<string>) => [...new Set(values.filter(value => value.trim() && valid.has(value)))].sort(collator.compare)
   const inMinistry = people.filter(person => !filters.ministry || person.ministry === filters.ministry)
   const inSecretariat = inMinistry.filter(person => !filters.secretariat || person.secretariat === filters.secretariat)
   return {
-    ministries: unique(people.map(person => person.ministry)),
-    secretariats: unique(inMinistry.map(person => person.secretariat)),
-    directorates: unique(inSecretariat.map(person => person.directorate)),
+    ministries: unique(people.map(person => person.ministry), allowed('ministry')),
+    secretariats: unique(inMinistry.map(person => person.secretariat), allowed('secretariat')),
+    directorates: unique(inSecretariat.map(person => person.directorate), allowed('directorate')),
   }
 }
 
