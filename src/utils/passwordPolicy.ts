@@ -6,3 +6,13 @@ export const PASSWORD_REQUIREMENTS = 'Al menos 8 caracteres, con una mayúscula,
 export function validPassword(password: string): boolean {
   return password.length >= PASSWORD_MIN_LENGTH && /[a-z]/.test(password) && /[A-Z]/.test(password) && /[0-9]/.test(password)
 }
+
+// Requisitos que el formulario marca mientras la persona escribe.
+export function passwordChecks(password: string): { label: string; ok: boolean }[] {
+  return [
+    { label: `${PASSWORD_MIN_LENGTH} caracteres o más`, ok: password.length >= PASSWORD_MIN_LENGTH },
+    { label: 'Una mayúscula', ok: /[A-Z]/.test(password) },
+    { label: 'Una minúscula', ok: /[a-z]/.test(password) },
+    { label: 'Un número', ok: /[0-9]/.test(password) },
+  ]
+}

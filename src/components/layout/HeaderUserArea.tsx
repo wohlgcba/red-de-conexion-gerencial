@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { NETWORK_ACCOUNT_NAME } from '../../utils/accountName'
 import { Bell, ChevronDown } from 'lucide-react'
 import { useLocation } from 'react-router-dom'
 import { useCatalog } from '../../app/useCatalog'
@@ -28,7 +29,7 @@ function HeaderControls() {
   const person = people.find(item => item.id === currentPersonId)
   const metadataText = (key: string) => typeof user.user_metadata[key] === 'string' ? user.user_metadata[key].trim() : ''
   const metadataName = metadataText('full_name') || metadataText('name') || [metadataText('given_name'), metadataText('family_name')].filter(Boolean).join(' ')
-  const name = person?.name || metadataName || user.email || 'Mi cuenta'
+  const name = person?.name || (isAdmin ? NETWORK_ACCOUNT_NAME : metadataName || user.email || 'Mi cuenta')
   const role = person?.role || metadataText('position_title') || metadataText('job_role') || (isAdmin ? 'Administración de la Red' : 'Integrante de la Red')
   const organization = person?.ministry || metadataText('ministry') || metadataText('organization')
   const image = metadataText('avatar_url') || metadataText('picture') || metadataText('photo_url')

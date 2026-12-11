@@ -3,7 +3,7 @@ import type { ChangeEvent, DragEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Eye, History, PencilLine, Send, UploadCloud, X } from 'lucide-react'
 import { Avatar } from '../components/common/Avatar'
-import { Button, PageHeading, Surface } from '../components/common/UI'
+import { Button, FilterSelect, PageHeading, Surface } from '../components/common/UI'
 import { NewsletterTags } from '../components/newsletters/NewsletterParts'
 import { useCatalog } from '../app/useCatalog'
 import type { Newsletter } from '../types'
@@ -443,7 +443,7 @@ function NewsletterEditorForm({ editorialItem, minor = false }: { editorialItem?
                 {isAdmin && portalReady ? (
                   <label>
                     Sección <em>*</em>
-                    <select
+                    <FilterSelect
                       value={section}
                       disabled={minor || busy}
                       onChange={event => setSection(event.target.value as PortalSection)}
@@ -453,7 +453,7 @@ function NewsletterEditorForm({ editorialItem, minor = false }: { editorialItem?
                           {entry.title}
                         </option>
                       ))}
-                    </select>
+                    </FilterSelect>
                   </label>
                 ) : (
                   <p>

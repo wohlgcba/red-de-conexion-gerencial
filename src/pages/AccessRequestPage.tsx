@@ -8,7 +8,7 @@ import { intakeEmail, intakeIdentifier } from '../utils/intakeIdentity'
 import { PASSWORD_MIN_LENGTH, PASSWORD_PATTERN, PASSWORD_REQUIREMENTS, validPassword } from '../utils/passwordPolicy'
 import type { IntakeProfile } from '../types/accessIntake'
 import { MyDirectoryRequests } from '../components/admin/MyDirectoryRequests'
-import { Button } from '../components/common/UI'
+import { Button, FilterSelect } from '../components/common/UI'
 import './access-request.css'
 
 const EMPTY: IntakeProfile = { given: '', family: '', role: '', ministry: '', secretariat: '', directorate: '', unit: '' }
@@ -39,6 +39,13 @@ export function AccessRequestPage() {
   const [assignmentIndex, setAssignmentIndex] = useState(0)
   const [reason, setReason] = useState('')
   const [sent, setSent] = useState(false)
+  const [awaitingEmail, setAwaitingEmail] = useState(false)
+  const [resendIn, setResendIn] = useState(0)
+  useEffect(() => {
+    if (!resendIn) return
+    const timer = window.setTimeout(() => setResendIn(value => Math.max(0, value - 1)), 1000)
+    return () => window.clearTimeout(timer)
+  }, [resendIn])
   const lock = useRef(false)
   const controller = useRef<AbortController | null>(null)
   const chosenEmail = intakeEmail(email)
@@ -112,13 +119,32 @@ export function AccessRequestPage() {
       }
       const result = mode === 'new' ? await client.auth.signUp({ email: chosenEmail, password, options: { emailRedirectTo: `${location.origin}/solicitar-acceso` } }) : await client.auth.signInWithPassword({ email: chosenEmail, password })
       if (result.error) throw result.error
+      // Con un correo ya registrado, Supabase responde sin error pero no envía nada
+      // (devuelve un usuario sin identidades). No hay que prometer un correo que no va a llegar.
+      if (mode === 'new' && !result.data.session && result.data.user && !result.data.user.identities?.length) {
+        setMode('existing')
+        setError('Ese correo ya tiene una cuenta en BASE GCBA, así que no te enviamos un enlace. Ingresá con tu contraseña en «Ya tengo cuenta». Si no la recordás, recuperala desde la pantalla de ingreso con «¿Olvidaste tu contraseña?».')
+        return
+      }
       setPassword('')
       if (result.data.session?.user.email_confirmed_at && intakeEmail(result.data.session.user.email ?? '') === chosenEmail) {
         setUser(result.data.session.user); await loadProfile()
-      } else setMessage('Abrí el enlace que te enviamos por correo para continuar.')
+      } else { setAwaitingEmail(true); setResendIn(60); setMessage(`Te enviamos un enlace a ${chosenEmail}. Abrilo para continuar; puede tardar unos minutos. Revisá también la carpeta de correo no deseado.`) }
     } catch (cause) {
       const text = cause instanceof Error ? cause.message : ''
       setError(/invalid login credentials/i.test(text) ? 'Correo o contraseña incorrectos. Si ya usás BASE GCBA, utilizá tu contraseña actual.' : /rate.limit|security purposes|too many/i.test(text) ? 'Esperá unos minutos antes de volver a intentarlo.' : /email.*confirm/i.test(text) ? 'Verificá tu correo antes de continuar.' : 'No pudimos completar el acceso. Revisá los datos; si ya tenés cuenta, elegí «Ya tengo cuenta».')
+    } finally { lock.current = false; setBusy(false) }
+  }
+  const resendConfirmation = async () => {
+    if (lock.current || resendIn) return
+    lock.current = true; setBusy(true); setError('')
+    try {
+      const { error: resendError } = await requireSupabase().auth.resend({ type: 'signup', email: chosenEmail, options: { emailRedirectTo: `${location.origin}/solicitar-acceso` } })
+      if (resendError) throw resendError
+      setResendIn(60); setMessage(`Te reenviamos el enlace a ${chosenEmail}.`)
+    } catch (cause) {
+      const text = cause instanceof Error ? cause.message : ''
+      setError(/rate.limit|security purposes|too many/i.test(text) ? 'Esperá unos minutos antes de pedir otro correo.' : 'No pudimos reenviar el correo. Intentá de nuevo en unos minutos.')
     } finally { lock.current = false; setBusy(false) }
   }
   const request = async (event: React.FormEvent) => {
@@ -132,7 +158,7 @@ export function AccessRequestPage() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'No se pudo enviar la solicitud.') }
     finally { lock.current = false; setBusy(false) }
   }
-  const changeIdentity = () => { controller.current?.abort(); setStep(1); setProfiles([]); setProfile(EMPTY); setPassword(''); setMessage(''); setError(''); setSent(false); setViewingRequests(false); setSearchParams({}, { replace: true }) }
+  const changeIdentity = () => { controller.current?.abort(); setAwaitingEmail(false); setStep(1); setProfiles([]); setProfile(EMPTY); setPassword(''); setMessage(''); setError(''); setSent(false); setViewingRequests(false); setSearchParams({}, { replace: true }) }
   if (!supabase) return <div className="auth-screen"><p>El servicio de ingreso no está configurado.</p></div>
   return <main className="access-request-page"><div className="access-request-brand"><strong>Red Gerencial y Mandos Medios del GCBA</strong><img src="/assets/DesdeAdentroLogo.svg" alt="BA Desde adentro" /></div>
     <div className="surface access-request-card"><h1>{showRequests ? 'Tu solicitud de ingreso' : 'Solicitar ingreso a la Red'}</h1><p>{showRequests ? 'Consultá el estado y las observaciones de tu solicitud.' : step === 1 ? 'Ingresá tu correo y CUIT para comenzar.' : step === 2 ? 'Verificá tu correo para continuar.' : 'La administración revisará tu solicitud.'}</p>
@@ -155,14 +181,15 @@ export function AccessRequestPage() {
       </>}
       {step === 3 && <>{!sent ? <><p className="access-email-choice">Correo <strong>{chosenEmail}</strong></p><p className="access-lookup-note" role="status">{lookupNote}</p>
         <form onSubmit={event => void request(event)}>
-          {profiles.length > 1 && <label>Asignación que querés informar<select value={assignmentIndex} onChange={event => { const index = Number(event.target.value); setAssignmentIndex(index); setProfile(profiles[index]) }}>{profiles.map((item, index) => <option key={index} value={index}>{item.role} · {item.unit || item.ministry}</option>)}</select></label>}
+          {profiles.length > 1 && <label>Asignación que querés informar<FilterSelect value={assignmentIndex} onChange={event => { const index = Number(event.target.value); setAssignmentIndex(index); setProfile(profiles[index]) }}>{profiles.map((item, index) => <option key={index} value={index}>{item.role} · {item.unit || item.ministry}</option>)}</FilterSelect></label>}
           <div className="access-fields">{FIELDS.map(field => <label key={field.key}><span>{field.label}{!field.required && <small> (opcional)</small>}</span><input name={field.key} required={field.required} maxLength={field.max} value={profile[field.key]} onChange={event => setProfile(previous => ({ ...previous, [field.key]: event.target.value }))} /></label>)}</div>
           <label><span>Motivo de ingreso <small>(opcional)</small></span><textarea name="reason" rows={3} maxLength={3000} value={reason} onChange={event => setReason(event.target.value)} placeholder="Contanos por qué querés sumarte." /></label>
           <div className="access-form-actions"><Button onClick={() => { setStep(2); setError('') }} disabled={busy}><ArrowLeft size={15} /> Volver</Button><Button type="submit" variant="yellow" disabled={busy || !matchingSession}>{busy ? 'Enviando…' : 'Enviar solicitud'}</Button></div>
         </form></> : <p className="access-verified" role="status">Solicitud enviada. Pendiente de revisión.</p>}
         {matchingSession ? sent && <MyDirectoryRequests key={`${user?.id}-${sent}`} /> : <p role="alert">La sesión cambió. Volvé a verificar el correo elegido para continuar.</p>}
       </>}
-      {message && <p role="status" className="access-verified">{message}</p>}{error && <p role="alert" className="form-error">{error}</p>}
+      {message && <p role="status" className="access-verified">{message}</p>}
+      {awaitingEmail && step === 2 && <Button variant="ghost" onClick={() => void resendConfirmation()} disabled={busy || resendIn > 0}>{resendIn ? `Podés reenviar el correo en ${resendIn} s` : 'Reenviar correo'}</Button>}{error && <p role="alert" className="form-error">{error}</p>}
       <Link className="access-return" to="/portal">Volver al inicio</Link>
       </>}
     </div>

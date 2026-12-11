@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { Button } from '../common/UI'
+import { Button, FilterSelect } from '../common/UI'
 import { useAdminQuery } from './useAdminQuery'
 import { RequestBadge } from './AdminPrimitives'
 import { adminDate, FIELD_LABELS } from './adminModel'
@@ -22,7 +22,7 @@ export function MyDirectoryRequests({ canChange = false }: { canChange?: boolean
   }
   return <section className="own-directory-requests"><h2>Mis solicitudes</h2><p>Seguimiento de accesos y cambios institucionales.</p>
     {query.loading ? <p role="status">Consultando solicitudes…</p> : query.error ? <><p role="alert">{query.error.message}</p><Button onClick={query.reload}>Reintentar</Button></> : query.data?.length ? query.data.map(row => <OwnRequestCard key={`${row.id}-${row.version}`} row={row} onChanged={query.reload} />) : <p>Todavía no enviaste solicitudes.</p>}
-    {canChange && <form onSubmit={event => void submit(event)}><h3>Solicitar un cambio institucional</h3><p>La administración revisará el cambio antes de aplicarlo a tu perfil.</p><label>Dato a modificar<select value={field} onChange={event => setField(event.target.value as ChangeField)}>{Object.entries(FIELD_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><label>Nuevo valor<input required value={value} maxLength={500} onChange={event => setValue(event.target.value)} /></label><label>Justificación<textarea required minLength={10} maxLength={3000} rows={3} value={reason} onChange={event => setReason(event.target.value)} /></label>{error && <p role="alert" className="form-error">{error}</p>}<Button type="submit" variant="primary" disabled={busy}>{busy ? 'Enviando…' : 'Enviar solicitud'}</Button></form>}
+    {canChange && <form onSubmit={event => void submit(event)}><h3>Solicitar un cambio institucional</h3><p>La administración revisará el cambio antes de aplicarlo a tu perfil.</p><label>Dato a modificar<FilterSelect value={field} onChange={event => setField(event.target.value as ChangeField)}>{Object.entries(FIELD_LABELS).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</FilterSelect></label><label>Nuevo valor<input required value={value} maxLength={500} onChange={event => setValue(event.target.value)} /></label><label>Justificación<textarea required minLength={10} maxLength={3000} rows={3} value={reason} onChange={event => setReason(event.target.value)} /></label>{error && <p role="alert" className="form-error">{error}</p>}<Button type="submit" variant="primary" disabled={busy}>{busy ? 'Enviando…' : 'Enviar solicitud'}</Button></form>}
   </section>
 }
 

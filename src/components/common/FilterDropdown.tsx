@@ -7,9 +7,11 @@ import './filter-dropdown.css'
 type Option = { value: string; label: string }
 type Position = { top: number | undefined; bottom: number | undefined; left: number; width: number; maxHeight: number }
 
-export function FilterDropdown({ id, value, options, onChange, labelledBy, describedBy, icon, searchPlaceholder = 'Buscar opciones...' }: {
+export function FilterDropdown({ id, value, options, onChange, labelledBy, ariaLabel, describedBy, icon, searchPlaceholder = 'Buscar opciones...', disabled = false, minWidth = 320, highlight = Boolean(value) }: {
   id: string; value: string; options: Option[]; onChange: (value: string) => void
-  labelledBy: string; describedBy?: string; icon?: ReactNode; searchPlaceholder?: string
+  /** Id del texto que nombra el filtro. Sin él se usa ariaLabel o el <label> que lo envuelve. */
+  labelledBy?: string; ariaLabel?: string; describedBy?: string; icon?: ReactNode; searchPlaceholder?: string
+  disabled?: boolean; minWidth?: number; highlight?: boolean
 }) {
   const root = useRef<HTMLDivElement>(null)
   const trigger = useRef<HTMLButtonElement>(null)
@@ -39,7 +41,7 @@ export function FilterDropdown({ id, value, options, onChange, labelledBy, descr
     const measure = () => {
       const rect = trigger.current?.getBoundingClientRect()
       if (!rect) return
-      const width = Math.min(Math.max(rect.width, 320), window.innerWidth - 24)
+      const width = Math.min(Math.max(rect.width, minWidth), window.innerWidth - 24)
       const below = window.innerHeight - rect.bottom - 20
       const above = rect.top - 20
       const placeBelow = below >= Math.min(260, above)
@@ -53,7 +55,7 @@ export function FilterDropdown({ id, value, options, onChange, labelledBy, descr
     window.addEventListener('resize', measure)
     window.addEventListener('scroll', onScroll, true)
     return () => { window.removeEventListener('resize', measure); window.removeEventListener('scroll', onScroll, true) }
-  }, [open])
+  }, [open, minWidth])
 
   useEffect(() => {
     if (!open) return
@@ -83,9 +85,11 @@ export function FilterDropdown({ id, value, options, onChange, labelledBy, descr
     }
   }
 
-  return <div ref={root} className={`filter-dropdown ${value ? 'has-selection' : ''}`} onKeyDown={handleKeys}
+  const triggerName = labelledBy ? { 'aria-labelledby': `${labelledBy} ${id}-value` } : ariaLabel ? { 'aria-label': `${ariaLabel}: ${selected?.label ?? ''}` } : {}
+  const listName = labelledBy ? { 'aria-labelledby': labelledBy } : { 'aria-label': ariaLabel ?? 'Opciones' }
+  return <div ref={root} className={`filter-dropdown ${highlight ? 'has-selection' : ''}`} onKeyDown={event => { if (!disabled) handleKeys(event) }}
     onBlur={event => { if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget as Node)) close() }}>
-    <button ref={trigger} id={id} type="button" role={searchable ? undefined : 'combobox'} className="filter-dropdown-trigger" aria-labelledby={`${labelledBy} ${id}-value`}
+    <button ref={trigger} id={id} type="button" role={searchable ? undefined : 'combobox'} className="filter-dropdown-trigger" {...triggerName} disabled={disabled}
       aria-describedby={describedBy} aria-haspopup="listbox" aria-expanded={open} aria-controls={open ? listId : undefined}
       aria-activedescendant={open && !searchable ? activeId : undefined} onClick={() => open ? close() : show()} title={selected?.label}>
       {icon && <span className="filter-dropdown-icon" aria-hidden="true">{icon}</span>}
@@ -98,7 +102,7 @@ export function FilterDropdown({ id, value, options, onChange, labelledBy, descr
         role="combobox" aria-expanded="true" aria-controls={listId} aria-autocomplete="list" aria-activedescendant={activeId} autoComplete="off" />
         {query && <button type="button" aria-label="Limpiar búsqueda del filtro" onClick={() => { setQuery(''); search.current?.focus() }}><X size={15} /></button>}
       </div>}
-      <div id={listId} className="filter-dropdown-options" role="listbox" aria-labelledby={labelledBy}>
+      <div id={listId} className="filter-dropdown-options" role="listbox" {...listName}>
         {results.map(option => <button key={option.value} ref={option === active ? activeButton : undefined} id={`${id}-option-${options.indexOf(option)}`}
           type="button" role="option" tabIndex={-1} aria-selected={option.value === value}
           className={`filter-dropdown-option ${option === active ? 'is-active' : ''}`} onMouseDown={event => event.preventDefault()}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button } from '../common/UI'
+import { Button, FilterSelect } from '../common/UI'
 import { DirectoryDialog } from '../directory/DirectoryDialog'
 import { ACTION_LABELS, REASON_LABELS } from './adminModel'
 import type { AdminAction, AdminDetail } from '../../types/administration'
@@ -20,7 +20,7 @@ export function AdminDecisionDialog({ detail, action, onClose, onConfirm, onRefr
     footer={<><Button disabled={busy} onClick={onClose}>Cancelar</Button><Button disabled={busy} variant={action === 'exception' || action === 'approve' ? 'yellow' : 'primary'} className={action === 'reject' || action === 'revoke' ? 'administration-danger' : ''} onClick={() => void submit()}>{busy ? 'Guardando…' : 'Confirmar decisión'}</Button></>}>
     <div className="administration-decision-person"><strong>{detail.name}</strong><span>{detail.email}</span></div>
     <p>{action === 'revoke' ? 'Se revocará la excepción. El acceso se conservará hasta una decisión explícita de desactivación.' : action === 'approve' || action === 'exception' ? detail.kind === 'change' ? 'El cambio se aplicará al perfil y quedará registrado. Dotación y la cuenta compartida de Supabase Auth conservarán su información.' : 'Se habilitará el acceso a la Red y se conservará un registro de la decisión.' : 'La decisión y su justificación quedarán en el historial de la solicitud.'}</p>
-    {action === 'exception' && <label>Motivo de excepción<select value={reason} onChange={event => setReason(event.target.value)}>{Object.entries(REASON_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</select></label>}
+    {action === 'exception' && <label>Motivo de excepción<FilterSelect value={reason} onChange={event => setReason(event.target.value)}>{Object.entries(REASON_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}</FilterSelect></label>}
     {detail.validation.reasons.length > 0 && <div className="administration-warning">Advertencias: {detail.validation.reasons.map(item => REASON_LABELS[item]).join(' · ')}</div>}
     {action === 'information' && <p>El requerimiento aparecerá en las solicitudes y notificaciones de la persona. No se enviará un correo automático.</p>}
     {detail.kind === 'change' && <div className="administration-comparison"><div><small>Valor actual</small>{detail.oldValue || 'No informado'}</div><span>→</span><div><small>Nuevo valor solicitado</small>{detail.newValue}</div></div>}

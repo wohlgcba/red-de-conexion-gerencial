@@ -25,3 +25,8 @@
 .newsletter-link-form > p { color: #6384ac; font-size: 12px; line-height: 1.6; }
 .newsletter-link-form > p.form-error { color: #b60028; padding: 0; }
 @media(max-width:650px) { .newsletter-rich-toolbar { gap: 3px; padding: 6px; } .newsletter-rich-toolbar select { max-width: 135px; } .newsletter-editor-content { min-height: 220px; padding: 13px; } .newsletter-link-dialog { padding: 12px; } }
+.newsletter-rich-toolbar .select-wrap.newsletter-rich-block { width: 175px; min-width: 0; height: 34px; flex: none; margin-right: 4px; }
+.newsletter-rich-block .filter-dropdown-trigger { min-height: 0; border-color: transparent; background: transparent; }
+.newsletter-rich-block .filter-dropdown-trigger:hover { border-color: var(--line); }
+.newsletter-rich-block.select-wrap-custom .filter-dropdown-value { font-weight: 500; }
+@media (max-width: 650px) { .newsletter-rich-toolbar .select-wrap.newsletter-rich-block { width: 140px; } }

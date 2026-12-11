@@ -1,4 +1,5 @@
-import { NavLink, Outlet, useLocation } from 'react-router-dom'
+import { useLayoutEffect } from 'react'
+import { NavLink, Outlet, useLocation, useNavigationType } from 'react-router-dom'
 import { InfoFooter } from '../common/UI'
 import { useCatalog } from '../../app/useCatalog'
 import { HeaderUserArea } from './HeaderUserArea'
@@ -13,7 +14,13 @@ const links = [
 
 export function AppShell() {
   const { isAdmin } = useCatalog()
-  const { pathname } = useLocation()
+  const { pathname, hash } = useLocation()
+  const navigationType = useNavigationType()
+  // BrowserRouter no restablece el scroll: al abrir una página nueva se empieza desde arriba.
+  // Con Atrás/Adelante (POP) se conserva la posición que restaura el navegador.
+  useLayoutEffect(() => {
+    if (navigationType !== 'POP' && !hash) window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+  }, [pathname, hash, navigationType])
   // La entrada animada se repite al cambiar de sección, no al filtrar dentro de la misma.
   const section = pathname.split('/')[1] ?? ''
   return (

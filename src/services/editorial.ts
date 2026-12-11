@@ -1,6 +1,7 @@
 import { COMMUNITY_SECTION } from '../config/portal'
 import { requireSupabase, SCHEMA } from '../lib/supabase'
 import { AdministrationUnavailable } from './administration'
+import { NETWORK_ACCOUNT_NAME } from '../utils/accountName'
 import { newsletterRecord, newsletterRecords } from './newsletterRecords'
 import type { NewsletterRecord } from './newsletterRecords'
 import type { EditorialAction, EditorialDetail, EditorialFilters, EditorialIntent, EditorialPage, EditorialTray } from '../types/editorial'
@@ -21,7 +22,8 @@ type RawRow = NewsletterRecord & { content: Partial<NewsletterRecord>; author_na
 export async function getEditorialPage(tray: EditorialTray, filters: EditorialFilters): Promise<EditorialPage> {
   const result = await editorialRpc<Omit<EditorialPage,'rows'> & { rows: RawRow[] }>('editorial_list', { p_tray: tray, p_filters: filters })
   return { ...result, rows: await Promise.all(result.rows.map(async row => ({ item: await newsletterRecord({ ...row, ...row.content, status: ['pending','changes'].includes(tray) ? row.work_state ?? row.status : row.status }),
-    authorName: row.author_name, authorRole: row.author_role, ministry: row.author_ministry, unit: row.author_unit, sentAt: row.sent_at,
+    // Las publicaciones institucionales llegan con el nombre histórico del SQL.
+    authorName: row.author_name === 'Administración de la Red' ? NETWORK_ACCOUNT_NAME : row.author_name, authorRole: row.author_role === 'Equipo administrador' ? 'Administración de la Red' : row.author_role, ministry: row.author_ministry, unit: row.author_unit, sentAt: row.sent_at,
     workState: row.work_state, workId: row.work_id, requestType: row.request_type, lastEvent: row.last_event }))) }
 }
 export async function getEditorialDetail(id: string): Promise<EditorialDetail> {

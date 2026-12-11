@@ -132,8 +132,8 @@ export function NewsletterProvider({ children }: { children: ReactNode }) {
       }
       const changeRequired = await withClockRetry(catalog.mustChangeInitialPassword)
       if (!isCurrent()) return
-      setMustChangePassword(changeRequired)
       if (changeRequired) {
+        setMustChangePassword(true)
         setError('')
         setCurrentPersonId(null)
         setIsAdmin(false)
@@ -141,6 +141,9 @@ export function NewsletterProvider({ children }: { children: ReactNode }) {
       }
       const access = await withClockRetry(catalog.getAccess)
       if (!isCurrent()) return
+      // Se libera junto con el acceso: si se liberara antes, el render intermedio
+      // ve una cuenta sin integrante y redirige a "Solicitar ingreso".
+      setMustChangePassword(false)
       setError('')
       setCurrentPersonId(access.personId)
       setIsAdmin(access.isAdmin)
@@ -181,12 +184,12 @@ export function NewsletterProvider({ children }: { children: ReactNode }) {
   if (!supabase) return <div className="auth-screen"><div className="auth-card"><h1>Red Gerencial y Mandos Medios del GCBA</h1><p>Falta configurar la URL y la clave publicable de Supabase para conectar la aplicación.</p></div></div>
   if (authLoading) return <div className="auth-screen">Verificando sesión...</div>
   if (!user) return <LoginPage />
-  if (recoveringUserId === user.id) return <div className="auth-screen"><div className="auth-card"><div className="auth-brand">Red Gerencial y Mandos Medios del GCBA</div><h1>Restablecer contraseña</h1><p>Elegí una contraseña nueva para tu cuenta. Esto no cambia el estado de tu solicitud de ingreso.</p><PasswordChangeForm recovery onComplete={async () => { rememberRecovery(null); setRecoveringUserId(null); await refresh() }} /><button className="btn btn-outline auth-signout" onClick={() => void requireSupabase().auth.signOut()}>Cerrar sesión</button></div></div>
+  if (recoveringUserId === user.id) return <div className="auth-screen"><div className="auth-card"><div className="auth-brand">Red Gerencial y Mandos Medios del GCBA</div><h1>Elegí tu nueva contraseña</h1><p>Al guardarla vas a entrar directamente a la Red.</p><PasswordChangeForm recovery onComplete={async () => { setDataLoading(true); rememberRecovery(null); setRecoveringUserId(null); await refresh() }} /><button className="btn btn-outline auth-signout" onClick={() => void requireSupabase().auth.signOut()}>Cancelar</button></div></div>
   if (dataLoading) return window.location.pathname.replace(/\/$/, '') === '/directorio' ? <DirectoryLoading /> : window.location.pathname.replace(/\/$/, '') === '/portal' ? <NewsletterCatalogLoading /> : <PageLoading label="Cargando la Red…" />
   if (directoryGate && directoryGate !== 'approved') return <div className="auth-screen"><div className="auth-card"><div className="auth-brand">Red Gerencial y Mandos Medios del GCBA</div><h1>{directoryGate === 'pending' ? 'Solicitud pendiente de aprobación' : directoryGate === 'suspended' ? 'Acceso suspendido' : 'Solicitud no aprobada'}</h1><p>{directoryGate === 'pending' ? 'Tu solicitud está en revisión por la administración de la Red. Podrás ingresar cuando se apruebe el acceso.' : 'Contactá a la administración de la Red para consultar el estado de tu acceso.'}</p><div className="auth-actions"><Link className="btn btn-primary" to="/solicitar-acceso?vista=solicitud">Ver mi solicitud</Link><button className="btn btn-outline" onClick={() => void refresh()}>Actualizar estado</button><button className="btn btn-ghost" onClick={() => void requireSupabase().auth.signOut()}>Cerrar sesión</button></div></div></div>
   if (error && window.location.pathname.replace(/\/$/, '') === '/portal') return <NewsletterCatalogError onRetry={() => void refresh()} onSignOut={() => void requireSupabase().auth.signOut()} />
   if (error) return <div className="auth-screen"><div className="auth-card"><h1>No se pudieron cargar los datos</h1><p>{error}</p><div className="auth-actions"><button className="btn btn-primary" onClick={() => void refresh()}>Reintentar</button><button className="btn btn-outline" onClick={() => void requireSupabase().auth.signOut()}>Salir</button></div></div></div>
-  if (mustChangePassword) return <div className="auth-screen"><div className="auth-card"><div className="auth-brand">Red Gerencial y Mandos Medios del GCBA</div><h1>Elegí una contraseña nueva</h1><p>Para proteger tu cuenta, cambiá la contraseña inicial antes de ingresar al directorio.</p><PasswordChangeForm firstAccess onComplete={refresh} /><button className="btn btn-outline auth-signout" onClick={() => void requireSupabase().auth.signOut()}>Cerrar sesión</button></div></div>
+  if (mustChangePassword) return <div className="auth-screen"><div className="auth-card"><div className="auth-brand">Red Gerencial y Mandos Medios del GCBA</div><h1>Bienvenido/a a la Red</h1><p>Es tu primer ingreso. Creá una contraseña personal para reemplazar la inicial y vas a entrar directamente.</p><PasswordChangeForm firstAccess onComplete={async () => { setDataLoading(true); await refresh() }} /><button className="btn btn-outline auth-signout" onClick={() => void requireSupabase().auth.signOut()}>Cancelar</button></div></div>
   if (!currentPersonId && !isAdmin) return <Navigate to="/solicitar-acceso" replace />
 
   const value: Store = {

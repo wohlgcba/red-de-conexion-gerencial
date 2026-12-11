@@ -1,3 +1,4 @@
+import { FilterSelect } from '../common/UI'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { EditorContent, Extension, useEditor, useEditorState } from '@tiptap/react'
 import type { Editor } from '@tiptap/react'
@@ -63,11 +64,11 @@ export default function NewsletterRichTextEditor({ initialContent, disabled, onC
   ]
   return <div className={`newsletter-rich-editor ${disabled ? 'is-disabled' : ''}`}>
     <div className="newsletter-rich-toolbar" role="group" aria-label="Formato del contenido">
-      <select aria-label="Estilo de párrafo" value={state.block} disabled={disabled} onChange={event => {
+      <FilterSelect className="newsletter-rich-block" aria-label="Estilo de párrafo" value={state.block} disabled={disabled} onChange={event => {
         const value = event.target.value
         if (value === 'p') editor.chain().focus().setParagraph().run()
         else editor.chain().focus().setHeading({ level: value === 'h2' ? 2 : 3 }).run()
-      }}><option value="p">Párrafo</option><option value="h2">Título de sección</option><option value="h3">Subtítulo</option></select>
+      }}><option value="p">Párrafo</option><option value="h2">Título de sección</option><option value="h3">Subtítulo</option></FilterSelect>
       {tools.map(({ label, shortcut, Icon, active, run }) => <button key={Icon.displayName ?? label} type="button" disabled={disabled} aria-label={label} aria-pressed={active} title={`${label}${shortcut ? ` (${shortcut})` : ''}`} onMouseDown={event => event.preventDefault()} onClick={run}><Icon size={18} /></button>)}
       <span className="newsletter-toolbar-spacer" />
       <button type="button" aria-label="Deshacer" title="Deshacer (Ctrl+Z)" disabled={disabled || !state.undo} onMouseDown={event => event.preventDefault()} onClick={() => editor.chain().focus().undo().run()}><Undo2 size={18} /></button>
