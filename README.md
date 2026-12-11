@@ -37,6 +37,11 @@ El ingreso abre `/portal`. Las publicaciones propias se gestionan en
 - La búsqueda, los filtros, el orden y la página se guardan en la URL (`buscar`,
   `ministerio`, `secretaria`, `direccion`, `estado`, `orden`, `pagina`): se pueden
   compartir y se conservan al volver atrás desde un perfil.
+- Ministerio, secretaría y dirección se toman de **Dotación** por CUIT
+  (`get_directory_units`, en `supabase/rcg_directory_units.sql`) y no de lo que cada persona
+  escribió a mano: así los filtros no repiten opciones por tildes o errores. Lo cargado a mano
+  no se modifica; el editor de integrantes lo sigue usando, y solo se muestra (unificado) para
+  quienes no figuran en Dotación. Los datos son los de la última actualización de Dotación.
 - **Dar de baja** (administradores) no borra al integrante: usa la acción auditada
   `admin_manage_member` (`deactivate`), suspende su acceso y se puede deshacer desde el
   aviso o reactivar desde Administración.

@@ -23,6 +23,12 @@ export interface Person {
   newsletterIds: string[]
   directorateId?: string | null
   version?: number
+  /** Gerencia o unidad según Dotación. */
+  unit?: string
+  /** De dónde salen ministerio, secretaría y dirección que se muestran y filtran. */
+  orgSource?: 'dotacion' | 'manual'
+  /** Lo cargado a mano en el perfil; el editor trabaja sobre estos valores. */
+  manualOrg?: { ministry: string; secretariat: string; directorate: string }
 }
 
 export interface Directorate {

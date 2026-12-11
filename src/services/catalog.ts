@@ -2,6 +2,7 @@ import { COVER_BUCKET, requireSupabase, SCHEMA } from '../lib/supabase'
 import type { Directorate, Newsletter, NewsletterStatus, Person } from '../types'
 import { newsletterRecord, newsletterRecords } from './newsletterRecords'
 import type { NewsletterRecord } from './newsletterRecords'
+import type { DirectoryUnit } from '../components/directory/directoryOrg'
 import { deleteEditorialDraft, getMyEditorialWork, saveEditorialNewsletter } from './editorial'
 
 type PersonRow = { id: string; given_name: string; family_name: string; position_title: string; ministry: string; secretariat: string | null; directorate: string | null; directorate_id: string | null; phone: string; email: string; advisory_topics: string | null; bio: string; version: number }
@@ -18,6 +19,17 @@ export async function getPeople(): Promise<Person[]> {
   check(activity.error)
   const entered = new Map((activity.data as { person_id: string; has_entered_portal: boolean }[] ?? []).map(row => [row.person_id, row.has_entered_portal]))
   return ((data ?? []) as PersonRow[]).map(row => ({ id: row.id, name: `${row.given_name} ${row.family_name}`.trim(), givenName: row.given_name, familyName: row.family_name, role: row.position_title, directorate: row.directorate ?? '', directorateId: row.directorate_id, ministry: row.ministry, secretariat: row.secretariat ?? '', email: row.email, phone: row.phone, topics: parseTopics(row.advisory_topics), advisoryTopicsRaw: row.advisory_topics ?? '', bio: row.bio, hasEnteredPortal: entered.get(row.id), avatar: 0, newsletterIds: [], version: row.version }))
+}
+
+// Dependencia según Dotación. Si la migración todavía no está aplicada, se usan los datos cargados a mano.
+export async function getDirectoryUnits(): Promise<DirectoryUnit[]> {
+  const { data, error } = await db().rpc('get_directory_units')
+  if (error) {
+    if (error.code === 'PGRST202' || error.code === '42883') return []
+    throw new Error(error.message)
+  }
+  return ((data ?? []) as { person_id: string; ministry: string | null; path: string | null; unit: string | null }[])
+    .map(row => ({ personId: row.person_id, ministry: row.ministry ?? '', path: row.path ?? '', unit: row.unit ?? '' }))
 }
 
 export async function getDirectorates(people: Person[]): Promise<Directorate[]> {

@@ -7,6 +7,7 @@ import { requireSupabase, supabase } from '../lib/supabase'
 import * as catalog from '../services/catalog'
 import * as profilePhotos from '../services/profilePhotos'
 import { getMyDirectoryGate } from '../services/administration'
+import { applyOrganization } from '../components/directory/directoryOrg'
 import { recordActivity } from '../services/metrics'
 import type { Directorate, Newsletter, NewsletterStatus, Person } from '../types'
 import { CatalogContext } from './useCatalog'
@@ -153,7 +154,7 @@ export function NewsletterProvider({ children }: { children: ReactNode }) {
       }
       await recordActivity(userId, 'visit')
       if (!isCurrent()) return
-      const [peopleResult, photos] = await Promise.all([catalog.getPeople(), profilePhotos.getProfilePhotos()])
+      const [peopleResult, photos, units] = await Promise.all([catalog.getPeople(), profilePhotos.getProfilePhotos(), catalog.getDirectoryUnits().catch(() => [])])
       if (!isCurrent()) return
       const [directoratesResult, newslettersResult, portalReadyResult] = await Promise.all([
         catalog.getDirectorates(peopleResult), catalog.getNewsletters(), catalog.isPortalReady(),
@@ -161,7 +162,7 @@ export function NewsletterProvider({ children }: { children: ReactNode }) {
       if (!isCurrent()) return
       const directoryNames = new Map(directoratesResult.map(item => [item.id, item.name]))
       const photoByPerson = new Map(photos.filter(photo => photo.person_id).map(photo => [photo.person_id, photo.url]))
-      setPeople(peopleResult.map(person => ({ ...person, photoUrl: photoByPerson.get(person.id), directorate: person.directorateId ? directoryNames.get(person.directorateId) ?? person.directorate : person.directorate })))
+      setPeople(applyOrganization(peopleResult.map(person => ({ ...person, photoUrl: photoByPerson.get(person.id), directorate: person.directorateId ? directoryNames.get(person.directorateId) ?? person.directorate : person.directorate })), units))
       setCurrentPhotoUrl(photos.find(photo => photo.user_id === userId)?.url)
       setDirectorates(directoratesResult)
       setItems(newslettersResult)
