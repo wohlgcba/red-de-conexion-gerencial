@@ -135,7 +135,7 @@ test('invitation uses the existing intake form and composes mail without sending
   const invitation=candidateInvitation('Persona Ejemplo','https://red.example.test')
   assert.equal(invitation.formUrl,'https://red.example.test/solicitar-acceso')
   assert.ok(invitation.body.includes('Persona Ejemplo'))
-  assert.ok(invitation.body.includes('contraseña actual'))
+  assert.ok(!invitation.body.includes('BASE GCBA'))
   assert.ok(invitation.body.includes('revisada por la administración'))
   const url=new URL(invitationMailto('work@example.test',invitation))
   assert.equal(url.protocol,'mailto:');assert.equal(decodeURIComponent(url.pathname),'work@example.test')
