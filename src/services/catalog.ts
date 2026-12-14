@@ -18,7 +18,7 @@ export async function getPeople(): Promise<Person[]> {
   const activity = await db().rpc('directory_portal_activity')
   check(activity.error)
   const entered = new Map((activity.data as { person_id: string; has_entered_portal: boolean }[] ?? []).map(row => [row.person_id, row.has_entered_portal]))
-  return ((data ?? []) as PersonRow[]).map(row => ({ id: row.id, name: `${row.given_name} ${row.family_name}`.trim(), givenName: row.given_name, familyName: row.family_name, role: row.position_title, directorate: row.directorate ?? '', directorateId: row.directorate_id, ministry: row.ministry, secretariat: row.secretariat ?? '', email: row.email, phone: row.phone, topics: parseTopics(row.advisory_topics), advisoryTopicsRaw: row.advisory_topics ?? '', bio: row.bio, hasEnteredPortal: entered.get(row.id), avatar: 0, newsletterIds: [], version: row.version }))
+  return ((data ?? []) as PersonRow[]).map(row => ({ id: row.id, name: `${row.given_name} ${row.family_name}`.trim(), givenName: row.given_name, familyName: row.family_name, role: row.position_title, directorate: row.directorate ?? '', directorateId: row.directorate_id, ministry: row.ministry, secretariat: row.secretariat ?? '', email: row.email, phone: withoutExcelDecimal(row.phone), topics: parseTopics(row.advisory_topics), advisoryTopicsRaw: row.advisory_topics ?? '', bio: row.bio, hasEnteredPortal: entered.get(row.id), avatar: 0, newsletterIds: [], version: row.version }))
 }
 
 // Dependencia según Dotación. Si la migración todavía no está aplicada, se usan los datos cargados a mano.
@@ -70,7 +70,7 @@ export async function mustChangeInitialPassword(): Promise<boolean> {
 }
 
 export async function savePerson(person: Partial<Person> & Pick<Person, 'givenName' | 'familyName' | 'role' | 'ministry' | 'email'>, administrativeReason?: string): Promise<void> {
-  const values = { given_name: person.givenName.trim(), family_name: person.familyName.trim(), position_title: person.role.trim(), ministry: person.ministry.trim(), secretariat: person.secretariat?.trim() ?? '', directorate: person.directorate?.trim() ?? '', directorate_id: person.directorateId ?? null, phone: person.phone?.trim() ?? '', email: person.email.trim().toLowerCase(), advisory_topics: person.advisoryTopicsRaw ?? person.topics?.join('; ') ?? '', bio: person.bio?.trim() ?? '' }
+  const values = { given_name: person.givenName.trim(), family_name: person.familyName.trim(), position_title: person.role.trim(), ministry: person.ministry.trim(), secretariat: person.secretariat?.trim() ?? '', directorate: person.directorate?.trim() ?? '', directorate_id: person.directorateId ?? null, phone: withoutExcelDecimal(person.phone), email: person.email.trim().toLowerCase(), advisory_topics: person.advisoryTopicsRaw ?? person.topics?.join('; ') ?? '', bio: person.bio?.trim() ?? '' }
   if (administrativeReason) {
     const { error } = await db().rpc('admin_save_person', { p_id: person.id ?? null, p_version: person.version ?? 0, p_values: values, p_note: administrativeReason })
     if (error?.code === '40001') throw new Error('Otro administrador modificó el perfil. Actualizá los datos antes de guardar.')
@@ -128,4 +128,9 @@ export async function deleteNewsletter(id: string): Promise<void> {
 export async function reviewNewsletter(id: string, version: number, status: NewsletterStatus, note: string, featured: boolean): Promise<void> {
   const { error } = await db().rpc('review_newsletter', { target_id: id, expected_version: version, new_status: status, new_note: note, make_featured: featured })
   check(error)
+}
+
+// Excel exportaba teléfonos como números (1145678901.0); el sufijo no es parte del dato.
+export function withoutExcelDecimal(value: string | null | undefined): string {
+  return (value ?? '').trim().replace(/^(\d+)\.0+$/, '$1')
 }

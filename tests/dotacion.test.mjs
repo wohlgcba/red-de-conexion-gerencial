@@ -129,6 +129,7 @@ test('candidate contacts prioritize work mail, deduplicate sources and reject in
   assert.equal(contacts[0].label,'Correo laboral');assert.equal(contacts[1].label,'Correo personal')
   assert.ok(!JSON.stringify(contacts).includes('FEC_NACIM'))
   assert.deepEqual(sanitizeContacts([{MAIL_LABORAL:null,MAIL_PERSONAL:'nan',TELEFONO:'No informado'}],[...CONTACT_FIELDS]),[])
+  assert.ok(JSON.stringify(sanitizeContacts([{TELEFONO:'1145678901.0'}],[...CONTACT_FIELDS])).includes('"1145678901"'),'Excel .0 suffix is not read as an extra digit')
 })
 
 test('invitation uses the existing intake form and composes mail without sending or bypassing approval', () => {

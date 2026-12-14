@@ -19,7 +19,7 @@ export function sanitizeContacts(rows: Record<string, unknown>[], fields: typeof
     if (!raw || raw.length > 2000) continue
     const values = field.kind === 'email' ? raw.split(/[;,\s]+/) : raw.split(/[;\n]+/)
     for (const entry of values) {
-      const value = entry.trim()
+      const value = entry.trim().replace(/^(\d+)\.0+$/, '$1')
       if (field.kind === 'email' ? !/^[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9](?:[A-Z0-9.-]*[A-Z0-9])?\.[A-Z]{2,63}$/i.test(value) || value.length > 254
         : !/^\+?[\d\s().-]{6,40}$/.test(value) || value.replace(/\D/g, '').length < 6 || /^(\d)\1+$/.test(value.replace(/\D/g, ''))) continue
       const normalized = field.kind === 'email' ? value.toLowerCase() : value.replace(/\D/g, '')

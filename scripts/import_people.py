@@ -47,6 +47,9 @@ def sql_value(value: object) -> str:
 def trimmed(value: object) -> str | None:
     if value is None:
         return None
+    # Excel guarda teléfonos y CUIT como números: 1145678901 llega como 1145678901.0.
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
     result = str(value).strip()
     return result or None
 
