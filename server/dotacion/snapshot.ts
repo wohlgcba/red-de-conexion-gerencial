@@ -12,7 +12,9 @@ export async function snapshotRpc<T>(name: string, args: object, env: NodeJS.Pro
   try {
     const response = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/${name}`, { method: 'POST', headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json', 'Content-Profile': 'red_conexion_gerencial' }, body: JSON.stringify(args), signal: AbortSignal.timeout(name === 'server_replace_gerencial_snapshot' ? 40000 : 10000) })
     if (!response.ok) throw new DotacionError(503, 'snapshot_unavailable', 'No pudimos consultar o actualizar el padrón guardado. La versión anterior se conserva; verificá la activación y reintentá.')
-    return await response.json() as T
+    // Las funciones que no devuelven datos (como el reemplazo del padrón) responden 204 sin cuerpo.
+    const text = await response.text()
+    return (text ? JSON.parse(text) : null) as T
   } catch (error) {
     if (error instanceof DotacionError) throw error
     throw new DotacionError(503, 'snapshot_unconfirmed', 'No pudimos confirmar la respuesta del servidor. Consultá nuevamente el padrón y su fecha antes de repetir la actualización.')
