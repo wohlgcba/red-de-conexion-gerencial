@@ -2,7 +2,7 @@
 
 Aplicación React, Vite y TypeScript conectada al schema `red_conexion_gerencial`
 del proyecto Supabase **BASE GCBA** (`pnhskmlejdaklwkvasxp`). Se publica en
-https://red-de-conexion-gerencial.vercel.app.
+https://rgmm.vercel.app.
 
 Para ejecutar localmente, copiá `.env.example` a `.env.local`, completá la URL y
 la clave **publicable** de ese proyecto y ejecutá `npm install` y `npm run dev`.
