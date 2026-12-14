@@ -5,9 +5,9 @@
   "outputDirectory": "dist",
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "has": [{ "type": "host", "value": "red-de-conexion-gerencial.vercel.app" }],
-      "destination": "https://rgmm.vercel.app/:path*",
+      "destination": "https://rgmm.vercel.app/$1",
       "permanent": true
     }
   ],
