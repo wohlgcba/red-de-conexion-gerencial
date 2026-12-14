@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Building2, Info, Landmark, Plus, Search, SlidersHorizontal, UsersRound } from 'lucide-react'
+import { Info, Plus, Search, SlidersHorizontal, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
 import NumberFlow from '@number-flow/react'
 import { useAutoAnimate } from '@formkit/auto-animate/react'
@@ -22,7 +22,6 @@ import {
   EMPTY_DIRECTORY_FILTERS,
   getDirectoryResults,
   readDirectoryState,
-  representedDirectorates,
   writeDirectoryState,
 } from '../components/directory/directoryModel'
 import type { DirectoryFilters as Filters, DirectorySort, DirectoryState } from '../components/directory/directoryModel'
@@ -167,28 +166,6 @@ export function DirectoryPage() {
                 Integrantes
                 <strong>
                   <NumberFlow value={people.length} locales="es-AR" />
-                </strong>
-              </p>
-            </div>
-            <div>
-              <span>
-                <Building2 size={23} />
-              </span>
-              <p>
-                Direcciones representadas
-                <strong>
-                  <NumberFlow value={representedDirectorates(people)} locales="es-AR" />
-                </strong>
-              </p>
-            </div>
-            <div>
-              <span>
-                <Landmark size={23} />
-              </span>
-              <p>
-                Ministerios / Áreas
-                <strong>
-                  <NumberFlow value={options.ministries.length} locales="es-AR" />
                 </strong>
               </p>
             </div>

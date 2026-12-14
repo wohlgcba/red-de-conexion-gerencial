@@ -121,7 +121,3 @@ export function getDirectoryResults(people: Person[], newsletters: Newsletter[],
     return alphabetical * (sort === 'za' ? -1 : 1)
   })
 }
-
-export function representedDirectorates(people: Person[]) {
-  return new Set(people.map(person => person.directorateId || norm(person.directorate.trim())).filter(Boolean)).size
-}

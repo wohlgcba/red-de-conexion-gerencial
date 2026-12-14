@@ -3,9 +3,9 @@
 .directory-title-block { flex: 1; min-width: 0; }
 .directory-title-block h1 { font-size: clamp(30px, 2.4vw, 39.6px); font-weight: 700; line-height: 1.2; letter-spacing: -.035em; color: var(--ink); }
 .directory-title-block p { max-width: 610px; margin-top: 6px; font-size: 14.4px; line-height: 1.6; color: var(--muted-2); }
-.directory-summary { flex: 1.25; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 0; }
+.directory-summary { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 0; }
 .directory-summary > .btn { min-height: 35px; font-size: 13.2px; }
-.directory-kpis { width: 100%; display: grid; grid-template-columns: .8fr 1.2fr 1fr; gap: 12px; }
+.directory-kpis { display: grid; grid-template-columns: minmax(220px, auto); gap: 12px; }
 .directory-kpis > div { display: flex; align-items: center; gap: 12px; border: 1px solid #deecf6; border-radius: 11px; padding: 13px; min-width: 0; min-height: 78px; }
 .directory-kpis > div > span { display: flex; align-items: center; justify-content: center; width: 43px; height: 43px; flex: none; border-radius: 50%; background: var(--tint); color: #0560a2; }
 .directory-kpis p { font-size: 12px; color: var(--muted-2); line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
@@ -128,10 +128,8 @@
 }
 @media (max-width: 1100px) {
   .directory-page-intro { flex-direction: column; align-items: stretch; gap: 16px; }
-  .directory-summary { align-items: stretch; }
-  .directory-summary > .btn { align-self: flex-end; }
   .directory-title-block p { max-width: none; }
-  .directory-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .directory-summary { flex-direction: row; align-items: center; justify-content: space-between; }
 }
 @media (max-width: 980px) {
   .directory-layout { grid-template-columns: minmax(0, 1fr); }
@@ -146,8 +144,8 @@
   .directory-page-intro { padding: 18px 15px; }
   .directory-title-block h1 { font-size: 30px; }
   .directory-title-block p { font-size: 13.2px; }
-  .directory-kpis { gap: 6px; }
-  .directory-kpis > div { flex-direction: column; align-items: flex-start; padding: 10px 8px; gap: 8px; }
+  .directory-kpis { grid-template-columns: minmax(150px, auto); }
+  .directory-kpis > div { padding: 10px 12px; gap: 10px; min-height: 0; }
   .directory-kpis > div > span { width: 32px; height: 32px; }
   .directory-kpis svg { width: 19px; }
   .directory-kpis p { font-size: 10.8px; }
