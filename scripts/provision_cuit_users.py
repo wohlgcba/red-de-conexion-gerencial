@@ -13,15 +13,13 @@ import shutil
 import subprocess
 import time
 import bcrypt
-from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
-from connect_organization import query_file
+from supabase_project import ROOT, project_env, read_query
 
 
-ROOT = Path(__file__).resolve().parents[1]
 PROJECT_REF = "pnhskmlejdaklwkvasxp"  # BASE GCBA only
 BASE_URL = f"https://{PROJECT_REF}.supabase.co/auth/v1/admin/users"
 SQL_LINK = ROOT / "supabase" / "rcg_link_new_accounts.sql"
@@ -38,15 +36,14 @@ def valid_cuit(value: object) -> str | None:
 
 
 def load_people() -> tuple[list[tuple[int, str, str]], list[int]]:
+    # Someone already linked to an account may use another email there: never give them a second one.
     # Current approved Directory only. Never provision candidates or the Dotación roster.
-    sql = ROOT / '.local' / 'initial-accounts-source.sql'
-    sql.parent.mkdir(exist_ok=True)
-    sql.write_text("""select lower(trim(p.email)) as email,k.link_key as identifier
+    rows = read_query("""select lower(trim(p.email)) as email,k.link_key as identifier
       from red_conexion_gerencial.people p left join rcg_private.directory_link_keys k on k.person_id=p.id
-      where p.is_active order by p.id;""", encoding='utf-8')
-    rows = query_file(sql)
+      where p.is_active and not exists(select 1 from red_conexion_gerencial.member_accounts a where a.person_id=p.id)
+      order by p.id;""")
     if not rows or len(rows)>2000:
-        raise RuntimeError('El Directorio está vacío o excede el alcance previsto; no se crean cuentas.')
+        raise RuntimeError('No hay integrantes sin cuenta o se excede el alcance previsto; no se crean cuentas.')
     valid, invalid, seen = [], [], set()
     for number, row in enumerate(rows, 1):
         email = str(row.get('email') or '').strip().lower()
@@ -59,19 +56,14 @@ def load_people() -> tuple[list[tuple[int, str, str]], list[int]]:
     return valid, invalid
 
 
-def get_service_key(cli: str) -> str:
-    result = subprocess.run(
-        [cli, "--yes", "supabase@latest", "projects", "api-keys", "--project-ref", PROJECT_REF, "--output-format", "json", "--agent", "no"],
-        cwd=ROOT, capture_output=True, text=True, check=False,
-    )
-    if result.returncode:
-        raise RuntimeError("La CLI no tiene acceso a BASE GCBA. Iniciá sesión con la cuenta correcta.")
-    keys = json.loads(result.stdout)
-    if isinstance(keys, dict): keys = keys.get('api_keys', keys.get('keys', []))
-    key = next((entry.get("api_key") for entry in keys if entry.get("name") == "service_role"), None)
-    if not key or len(key) < 40:
-        raise RuntimeError("No se encontró la clave administrativa de BASE GCBA.")
-    return key
+def get_service_key() -> str:
+    path = ROOT / '.env.local'
+    for line in path.read_text(encoding='utf-8-sig').splitlines() if path.exists() else []:
+        name, _, value = line.partition('=')
+        value = value.strip().strip('"\'')
+        if name.strip() == 'SUPABASE_SERVICE_ROLE_KEY' and value:
+            return value
+    raise RuntimeError('Falta SUPABASE_SERVICE_ROLE_KEY de BASE GCBA en .env.local.')
 
 
 def api_request(key: str, method: str, url: str, body: dict | None = None) -> dict:
@@ -110,9 +102,9 @@ def existing_emails(key: str) -> set[str]:
 
 def link_new_accounts(cli: str) -> None:
     completed = subprocess.run(
-        [cli, "--yes", "supabase@latest", "db", "query", "--linked", "--project-ref", PROJECT_REF,
+        [cli, "--yes", "supabase@latest", "db", "query", f"--remote={PROJECT_REF}", "--yes",
          "--file", str(SQL_LINK), "--agent", "no", "--output-format", "text"],
-        cwd=ROOT, capture_output=True, text=True, check=False,
+        cwd=ROOT, env=project_env(), capture_output=True, text=True, encoding="utf8", errors="replace", check=False,
     )
     if completed.returncode:
         raise RuntimeError("Las cuentas se crearon, pero falló el vínculo con el directorio. Repetí el script para completarlo.")
@@ -124,11 +116,11 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=0, help="Límite opcional para una prueba controlada.")
     args = parser.parse_args()
     valid, invalid = load_people()
-    print(f"Integrantes con identificador verificado: {len(valid)}. Pendientes de revisión: {len(invalid)}.")
+    print(f"Integrantes sin cuenta con identificador verificado: {len(valid)}. Sin CUIT válido: {len(invalid)}.")
     cli = shutil.which("npx")
     if not cli:
         raise RuntimeError("No se encontró npx.")
-    key = get_service_key(cli)
+    key = get_service_key()
     existing = existing_emails(key)
     new = [item for item in valid if item[1] not in existing]
     if args.limit:

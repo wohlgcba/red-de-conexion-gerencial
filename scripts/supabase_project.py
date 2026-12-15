@@ -23,15 +23,15 @@ def project_env():
 
 
 def read_query(sql):
-    """One read-only transaction against BASE GCBA, with a fixed credential."""
+    """One read-only statement against BASE GCBA, with a fixed credential."""
     local = ROOT / '.local'
     local.mkdir(exist_ok=True)
     with tempfile.NamedTemporaryFile(mode='w', suffix='.sql', dir=local, encoding='utf8', delete=False) as file:
-        file.write('begin read only;\n' + sql + '\nrollback;')
+        file.write(sql)
         target = Path(file.name)
     try:
         result = subprocess.run([shutil.which('npx.cmd') or 'npx', '--yes', 'supabase@latest',
-            'db', 'query', '--linked', '--project-ref', PROJECT, '--file', str(target),
+            'db', 'query', f'--remote={PROJECT}', '--read-only', '--file', str(target),
             '--agent', 'no', '--output-format', 'json'], cwd=ROOT, env=project_env(),
             capture_output=True, text=True, encoding='utf8', errors='replace', timeout=120)
         if result.returncode:
