@@ -3011,6 +3011,7 @@ textarea:focus-visible {
   .directory-person-admin[open] > div,
   .route-enter,
   .editor-draft-banner { animation: none; }
+  .directory-total-line span,
   .directory-person-card,
   .newsletter-card,
   .newsletter-featured-compact { transition: none; }

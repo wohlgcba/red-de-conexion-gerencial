@@ -151,32 +151,7 @@ export function DirectoryPage() {
 
   return (
     <div className="directory-page">
-      <Surface className="directory-page-intro">
-        <div className="directory-title-block">
-          <h1>Directorio de la Red</h1>
-          <p>Buscá y conectá con integrantes, áreas y conocimientos de la Red Gerencial y Mandos Medios del GCBA.</p>
-        </div>
-        <div className="directory-summary">
-          <div className="directory-kpis">
-            <div>
-              <span>
-                <UsersRound size={23} />
-              </span>
-              <p>
-                Integrantes
-                <strong>
-                  <NumberFlow value={people.length} locales="es-AR" />
-                </strong>
-              </p>
-            </div>
-          </div>
-          {isAdmin && (
-            <Button variant="yellow" onClick={() => setEditing('new')}>
-              <Plus size={17} /> Agregar integrante
-            </Button>
-          )}
-        </div>
-      </Surface>
+      <h1 className="sr-only">Directorio de la Red</h1>
       <div className="directory-layout">
         <aside className="surface directory-sidebar" aria-label="Filtros del directorio">
           <DirectoryFilters filters={filters} options={options} onChange={changeFilter} onClear={clear} />
@@ -194,6 +169,11 @@ export function DirectoryPage() {
                 placeholder="Buscar por nombre, cargo, área o tema de consulta..."
               />
             </label>
+            {isAdmin && (
+              <Button className="directory-add" variant="yellow" onClick={() => setEditing('new')}>
+                <Plus size={17} /> Agregar integrante
+              </Button>
+            )}
             <div className="directory-sort">
               <label htmlFor="directory-sort">Ordenar por</label>
               <FilterSelect
@@ -221,10 +201,34 @@ export function DirectoryPage() {
               Según la publicación de newsletters. Sin publicaciones, se ordenan por apellido.
             </p>
           )}
-          <div className="directory-results-count" role="status" aria-live="polite">
-            {filtered.length
-              ? `Mostrando ${offset + 1}–${offset + visible.length} de ${filtered.length.toLocaleString('es-AR')} integrantes`
-              : '0 integrantes'}
+          <div className="directory-total">
+            <p className="sr-only" role="status">
+              {filtered.length
+                ? `Mostrando ${offset + 1}–${offset + visible.length} de ${filtered.length.toLocaleString('es-AR')} integrantes`
+                : '0 integrantes'}
+            </p>
+            <div className="directory-total-figure" aria-hidden="true">
+              <strong>
+                <NumberFlow value={filtered.length} locales="es-AR" />
+              </strong>
+              <p>
+                {filtered.length === 1 ? 'integrante' : 'integrantes'}
+                <span>
+                  {filtered.length === people.length
+                    ? 'forman parte de la Red'
+                    : `de los ${people.length.toLocaleString('es-AR')} que forman la Red`}
+                </span>
+              </p>
+              {visible.length > 0 && (
+                <small>
+                  Viendo {offset + 1}–{offset + visible.length}
+                </small>
+              )}
+            </div>
+            {/* La línea muestra qué parte de la Red quedó en pantalla al buscar o filtrar. */}
+            <div className="directory-total-line" aria-hidden="true">
+              <span style={{ transform: `scaleX(${people.length ? filtered.length / people.length : 0})` }} />
+            </div>
           </div>
           {visible.length ? (
             <div className="directory-people-grid" ref={gridRef}>

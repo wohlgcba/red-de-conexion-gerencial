@@ -12,7 +12,7 @@ El movimiento acompaña una acción o un cambio de estado; nunca decora por sí 
 | Caso | Herramienta | Dónde ya se usa |
 | --- | --- | --- |
 | Listas o grillas que se filtran, ordenan o paginan | `useAutoAnimate` de `@formkit/auto-animate/react`, con `{ duration: 220, easing: 'ease-out' }` | `DirectoryPage`, `NewslettersPage` |
-| Números que cambian (KPIs, totales) | `<NumberFlow value={n} locales="es-AR" />` de `@number-flow/react` | KPIs del Directorio |
+| Números que cambian (KPIs, totales) | `<NumberFlow value={n} locales="es-AR" />` de `@number-flow/react` | Total del Directorio |
 | Avisos de resultado de una acción | `toast.success/error/loading` de `sonner`; con "Deshacer" usar `action` | Baja de integrantes, Mis publicaciones, Administración |
 | Cambio de sección | Clase `.route-enter` (keyframe `rcg-rise`) sobre la sección activa. La prop `viewTransition` de React Router no tiene efecto con `BrowserRouter`. | `AppShell` |
 | Entrada de modales, menús, avisos | Keyframes `rcg-pop`, `rcg-rise`, `rcg-fade`, `rcg-slide-right` en `src/index.css` | `.directory-modal`, panel de filtros |

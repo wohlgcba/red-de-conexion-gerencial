@@ -1,15 +1,4 @@
 .directory-page { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.directory-page-intro { display: flex; align-items: center; justify-content: space-between; gap: 30px; padding: 22px 25px; }
-.directory-title-block { flex: 1; min-width: 0; }
-.directory-title-block h1 { font-size: clamp(30px, 2.4vw, 39.6px); font-weight: 700; line-height: 1.2; letter-spacing: -.035em; color: var(--ink); }
-.directory-title-block p { max-width: 610px; margin-top: 6px; font-size: 14.4px; line-height: 1.6; color: var(--muted-2); }
-.directory-summary { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 12px; min-width: 0; }
-.directory-summary > .btn { min-height: 35px; font-size: 13.2px; }
-.directory-kpis { display: grid; grid-template-columns: minmax(220px, auto); gap: 12px; }
-.directory-kpis > div { display: flex; align-items: center; gap: 12px; border: 1px solid #deecf6; border-radius: 11px; padding: 13px; min-width: 0; min-height: 78px; }
-.directory-kpis > div > span { display: flex; align-items: center; justify-content: center; width: 43px; height: 43px; flex: none; border-radius: 50%; background: var(--tint); color: #0560a2; }
-.directory-kpis p { font-size: 12px; color: var(--muted-2); line-height: 1.35; min-width: 0; overflow-wrap: anywhere; }
-.directory-kpis strong { display: block; margin-top: 5px; color: var(--ink); font-size: 28.8px; line-height: 1; }
 .directory-layout { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 14px; align-items: start; }
 .directory-sidebar { min-width: 0; padding: 20px 17px 22px; }
 .directory-filter-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 23px; }
@@ -27,13 +16,21 @@
 .directory-search > svg { flex: none; }
 .directory-search input { font-size: 13.2px; }
 .directory-search:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.directory-toolbar .directory-add { flex: none; min-height: 44px; font-size: 13.2px; white-space: nowrap; }
 .directory-sort { flex: 0 0 185px; min-width: 0; }
 .directory-sort > label:first-child { display: block; color: var(--slate); font-size: 12px; margin-bottom: 6px; }
 .directory-sort .select-wrap { height: 44px; min-width: 0; width: 100%; }
 .directory-sort select { font-size: 12px; font-weight: 500; padding-left: 11px; }
 .directory-toolbar .directory-open-filters { display: none; }
 .directory-sort-help { font-size: 12px; color: #627e9c; margin-top: 10px; line-height: 1.5; }
-.directory-results-count { color: #587ba0; font-size: 13.2px; padding: 18px 0 14px; }
+.directory-total { padding: 22px 0 18px; }
+.directory-total-figure { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.directory-total-figure strong { color: var(--navy); font-size: 52px; font-weight: 700; line-height: 1; letter-spacing: -.045em; font-variant-numeric: tabular-nums; }
+.directory-total-figure p { min-width: 0; color: var(--ink); font-size: 18px; font-weight: 600; line-height: 1.25; }
+.directory-total-figure p span { display: block; margin-top: 2px; color: var(--muted-2); font-size: 13.2px; font-weight: 400; }
+.directory-total-figure small { flex: none; margin-left: auto; align-self: flex-end; color: var(--muted-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.directory-total-line { height: 4px; margin-top: 12px; border-radius: 4px; background: var(--line-soft); overflow: hidden; }
+.directory-total-line span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--navy), var(--blue-bright) 60%, #7fd0c8); transform-origin: left; transition: transform var(--motion-slow) var(--ease-out); }
 .directory-people-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
 .directory-person-card { display: flex; flex-direction: column; position: relative; min-width: 0; padding: 19px 17px 15px; border: 1px solid #dfeaf3; border-radius: 12px; background: #fff; }
 .directory-person-card:hover { border-color: #a7cfe7; box-shadow: 0 3px 12px #1747670a; }
@@ -112,7 +109,6 @@
 .directory-loading { width: min(100%, 1920px); margin: auto; padding: 24px 20px; }
 .directory-loading-message { padding: 0 0 18px; color: var(--slate); font-size: 15.6px; }
 .directory-skeleton { background: var(--tint); border-radius: 8px; }
-.directory-skeleton-heading { height: 100px; margin-bottom: 15px; }
 .directory-skeleton-sidebar { height: 420px; }
 .directory-skeleton-card { height: 237px; padding: 20px; background: #fff; border: 1px solid var(--line-soft); border-radius: 12px; }
 .directory-skeleton-avatar { width: 60px; height: 60px; border-radius: 50%; margin-bottom: 19px; }
@@ -121,15 +117,6 @@
 @media (max-width: 1399px) {
   .directory-people-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .directory-layout { grid-template-columns: 260px minmax(0, 1fr); }
-  .directory-page-intro { gap: 20px; }
-  .directory-kpis { gap: 8px; }
-  .directory-kpis > div { padding: 10px; gap: 8px; }
-  .directory-kpis > div > span { width: 35px; height: 35px; }
-}
-@media (max-width: 1100px) {
-  .directory-page-intro { flex-direction: column; align-items: stretch; gap: 16px; }
-  .directory-title-block p { max-width: none; }
-  .directory-summary { flex-direction: row; align-items: center; justify-content: space-between; }
 }
 @media (max-width: 980px) {
   .directory-layout { grid-template-columns: minmax(0, 1fr); }
@@ -141,15 +128,6 @@
 }
 @media (max-width: 650px) {
   .directory-page { gap: 12px; }
-  .directory-page-intro { padding: 18px 15px; }
-  .directory-title-block h1 { font-size: 30px; }
-  .directory-title-block p { font-size: 13.2px; }
-  .directory-kpis { grid-template-columns: minmax(150px, auto); }
-  .directory-kpis > div { padding: 10px 12px; gap: 10px; min-height: 0; }
-  .directory-kpis > div > span { width: 32px; height: 32px; }
-  .directory-kpis svg { width: 19px; }
-  .directory-kpis p { font-size: 10.8px; }
-  .directory-kpis strong { font-size: 26.4px; margin-top: 7px; }
   .directory-listing { padding: 12px; }
   .directory-toolbar { flex-wrap: wrap; gap: 10px; }
   .directory-search { flex: 1 1 100%; }
@@ -159,7 +137,12 @@
   .directory-people-grid { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .directory-person-top { min-height: 68px; }
   .directory-person-card { padding: 17px 15px 14px; }
-  .directory-results-count { font-size: 12px; }
+  .directory-toolbar .directory-add { flex: 1 1 100%; }
+  .directory-total { padding: 18px 0 14px; }
+  .directory-total-figure { gap: 11px; }
+  .directory-total-figure strong { font-size: 42px; }
+  .directory-total-figure p { font-size: 15.6px; }
+  .directory-total-figure p span { font-size: 12px; }
   .directory-modal-backdrop { padding: 10px; }
   .directory-modal { max-height: calc(100dvh - 20px); border-radius: 14px; }
   .directory-modal-heading { padding: 14px 16px; }
