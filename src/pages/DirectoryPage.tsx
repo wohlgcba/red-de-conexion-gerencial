@@ -2,13 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { Info, Plus, Search, SlidersHorizontal, UsersRound } from 'lucide-react'
 import { toast } from 'sonner'
-import NumberFlow from '@number-flow/react'
 import { useAutoAnimate } from '@formkit/auto-animate/react'
 import { useCatalog } from '../app/useCatalog'
 import { Button, FilterSelect, Surface } from '../components/common/UI'
 import { EmptyState } from '../components/common/EmptyState'
 import { Pagination } from '../components/common/Pagination'
 import { DirectoryFilters } from '../components/directory/DirectoryFilters'
+import { DirectoryTotal } from '../components/directory/DirectoryTotal'
 import { DirectoryDialog } from '../components/directory/DirectoryDialog'
 import { ConfirmModal } from '../components/directory/ConfirmModal'
 import { DirectoryPersonCard } from '../components/directory/DirectoryPersonCard'
@@ -154,7 +154,13 @@ export function DirectoryPage() {
       <h1 className="sr-only">Directorio de la Red</h1>
       <div className="directory-layout">
         <aside className="surface directory-sidebar" aria-label="Filtros del directorio">
-          <DirectoryFilters filters={filters} options={options} onChange={changeFilter} onClear={clear} />
+          <DirectoryFilters
+            filters={filters}
+            options={options}
+            onChange={changeFilter}
+            onClear={clear}
+            summary={<DirectoryTotal count={filtered.length} total={people.length} />}
+          />
         </aside>
         <Surface className="directory-listing">
           <div className="directory-toolbar" ref={listTop}>
@@ -201,35 +207,13 @@ export function DirectoryPage() {
               Según la publicación de newsletters. Sin publicaciones, se ordenan por apellido.
             </p>
           )}
-          <div className="directory-total">
-            <p className="sr-only" role="status">
-              {filtered.length
-                ? `Mostrando ${offset + 1}–${offset + visible.length} de ${filtered.length.toLocaleString('es-AR')} integrantes`
-                : '0 integrantes'}
-            </p>
-            <div className="directory-total-figure" aria-hidden="true">
-              <strong>
-                <NumberFlow value={filtered.length} locales="es-AR" />
-              </strong>
-              <p>
-                {filtered.length === 1 ? 'integrante' : 'integrantes'}
-                <span>
-                  {filtered.length === people.length
-                    ? 'forman parte de la Red'
-                    : `de los ${people.length.toLocaleString('es-AR')} que forman la Red`}
-                </span>
-              </p>
-              {visible.length > 0 && (
-                <small>
-                  Viendo {offset + 1}–{offset + visible.length}
-                </small>
-              )}
-            </div>
-            {/* La línea muestra qué parte de la Red quedó en pantalla al buscar o filtrar. */}
-            <div className="directory-total-line" aria-hidden="true">
-              <span style={{ transform: `scaleX(${people.length ? filtered.length / people.length : 0})` }} />
-            </div>
-          </div>
+          <p className="sr-only" role="status">
+            {filtered.length
+              ? `Mostrando ${offset + 1}–${offset + visible.length} de ${filtered.length.toLocaleString('es-AR')} integrantes`
+              : '0 integrantes'}
+          </p>
+          {/* En pantallas chicas los filtros están en un panel aparte: el total queda sobre la lista. */}
+          <DirectoryTotal count={filtered.length} total={people.length} />
           {visible.length ? (
             <div className="directory-people-grid" ref={gridRef}>
               {visible.map(person => (
@@ -260,6 +244,11 @@ export function DirectoryPage() {
             onChange={changePage}
             label="Paginación del directorio"
           />
+          {visible.length > 0 && (
+            <p className="directory-range" aria-hidden="true">
+              Viendo {offset + 1}–{offset + visible.length} de {filtered.length.toLocaleString('es-AR')}
+            </p>
+          )}
         </Surface>
       </div>
       {selected && <DirectoryProfileModal person={selected} onClose={closeProfile} />}

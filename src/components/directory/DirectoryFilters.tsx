@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react'
 import { Building2, CheckCircle2, Landmark, Network, RotateCcw, SlidersHorizontal } from 'lucide-react'
 import { FilterDropdown } from '../common/FilterDropdown'
 import type { DirectoryFilters as Filters } from './directoryModel'
 
-export function DirectoryFilters({ filters, options, onChange, onClear, idPrefix = 'directory' }: {
+export function DirectoryFilters({ filters, options, onChange, onClear, idPrefix = 'directory', summary }: {
   filters: Filters; options: { ministries: string[]; secretariats: string[]; directorates: string[] }
-  onChange: (field: keyof Filters, value: string) => void; onClear: () => void; idPrefix?: string
+  onChange: (field: keyof Filters, value: string) => void; onClear: () => void; idPrefix?: string; summary?: ReactNode
 }) {
   const fields = [
     { field: 'ministry' as const, label: 'Ministerio / Área rectora', placeholder: 'Todos los ministerios', search: 'Buscar ministerio o área...', values: options.ministries, icon: <Landmark size={17} /> },
@@ -13,6 +14,7 @@ export function DirectoryFilters({ filters, options, onChange, onClear, idPrefix
   ]
   return <div className="directory-filter-content">
     <div className="directory-filter-heading"><h2><SlidersHorizontal size={18} /> Filtros</h2><button type="button" onClick={onClear}><RotateCcw size={13} /> Limpiar filtros</button></div>
+    {summary}
     {fields.map(({ field, label, placeholder, search, values, icon }) => <div className="directory-filter-field" key={field}>
       <label id={`${idPrefix}-${field}-label`} htmlFor={`${idPrefix}-${field}`}>{label}</label>
       <FilterDropdown id={`${idPrefix}-${field}`} labelledBy={`${idPrefix}-${field}-label`} value={filters[field]}
