@@ -5,16 +5,16 @@ import { Surface } from '../common/UI'
 import { formatNumber } from './metricsModel'
 
 export type RankingItem = { id: string; label: string; detail: string; value: number }
-type Props = { id?: string; title: string; description: ReactNode; items: RankingItem[]; unit: [string, string]; color: string; empty: string }
+type Props = { id?: string; title: string; description: ReactNode; items: RankingItem[]; unit: [string, string]; color: string; empty: string; initialView?: 'podium' | 'list'; className?: string }
 
 const PLACES = [3, 1, 0, 2, 4] // Top five with the winner in the middle, decreasing outwards.
 const plural = (value: number, [one, many]: [string, string]) => `${formatNumber(value)} ${value === 1 ? one : many}`
 
-export function MetricsRanking({ id, title, description, items, unit, color, empty }: Props) {
-  const [view, setView] = useState<'podium' | 'list'>('podium')
+export function MetricsRanking({ id, title, description, items, unit, color, empty, initialView = 'podium', className = '' }: Props) {
+  const [view, setView] = useState<'podium' | 'list'>(initialView)
   const ranked = items.filter(item => item.value > 0)
   const max = Math.max(1, ...items.map(item => item.value))
-  return <Surface className="metrics-card metrics-ranking-card">
+  return <Surface className={`metrics-card metrics-ranking-card ${className}`}>
     <section id={id} aria-label={title} style={{ '--ranking-color': color } as CSSProperties}>
       <div className="metrics-card-heading"><div><h2>{title}</h2><p>{description}</p></div>
         <div className="metrics-segmented metrics-view-toggle" role="radiogroup" aria-label={`Vista de ${title.toLowerCase()}`}>

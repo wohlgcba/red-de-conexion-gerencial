@@ -8,8 +8,9 @@ import { MetricsColumnChart } from './MetricsColumnChart'
 import type { ChartSeries } from './MetricsColumnChart'
 import { MetricsPeople } from './MetricsPeople'
 import { MetricsRanking } from './MetricsRanking'
+import { useCatalog } from '../../app/useCatalog'
 import { getMetricsOverview } from '../../services/metrics'
-import { axisLabel, EMPTY_PEOPLE_FILTERS, formatDateTime, formatNumber, formatShortDate, GRANULARITIES, LEVELS, percent, periodLabel } from './metricsModel'
+import { axisLabel, EMPTY_PEOPLE_FILTERS, formatDateTime, formatNumber, formatShortDate, GRANULARITIES, LEVELS, percent, periodLabel, sectionViews } from './metricsModel'
 import type { MetricsGranularity, MetricsOverview, MetricsPeopleFilters, MetricsCoverage } from '../../types/metrics'
 import './metrics.css'
 
@@ -75,11 +76,18 @@ function Charts({ data }: { data: MetricsOverview }) {
 
 function Rankings({ data }: { data: MetricsOverview }) {
   const { summary } = data
+  const { items } = useCatalog()
+  const bySection = sectionViews(data.newsletters, items)
+  const totalViews = bySection.reduce((sum, section) => sum + section.views, 0)
+  const sections = bySection.map(section => ({ id: section.id, label: section.title, value: section.views,
+    detail: `${formatNumber(section.published)} ${section.published === 1 ? 'publicación' : 'publicaciones'} · ${percent(section.views, totalViews)} de las vistas` }))
   const newsletters = data.newsletters.map(item => ({ id: item.id, label: item.title, value: item.readers,
     detail: `${item.topic} · ${formatNumber(item.views)} ${item.views === 1 ? 'apertura' : 'aperturas'} · ${formatNumber(item.reactions)} ${item.reactions === 1 ? 'reacción' : 'reacciones'}${item.status !== 'publicado' ? ' · ya no está publicado' : ''}${item.demo ? ' · lecturas de prueba' : ''}` }))
   const terms = data.directory.topTerms.map(item => ({ id: item.term, label: item.term, value: item.searches,
     detail: `${formatNumber(item.people)} ${item.people === 1 ? 'persona' : 'personas'} · ${formatNumber(item.results ?? 0)} resultados en promedio` }))
   return <div className="metrics-rankings">
+    <MetricsRanking className="metrics-ranking-wide" initialView="list" title="Vistas por sección del Portal" items={sections} unit={['vista', 'vistas']} color="var(--metrics-newsletter)"
+      empty="Todavía no hay vistas en las secciones del Portal." description="Veces que se abrieron las publicaciones de cada sección, desde que se registran." />
     <MetricsRanking id="metrics-ranking" title="Publicaciones más leídas" items={newsletters} unit={['lector', 'lectores']} color="var(--metrics-newsletter)"
       empty="Todavía no hay lecturas de publicaciones." description={<>{formatNumber(summary.newsletterReaders)} {summary.newsletterReaders === 1 ? 'integrante abrió' : 'integrantes abrieron'} al menos un newsletter · {formatNumber(summary.newsletterViews)} aperturas en total.</>} />
     <MetricsRanking title="Palabras más buscadas" items={terms} unit={['búsqueda', 'búsquedas']} color="var(--metrics-search)"

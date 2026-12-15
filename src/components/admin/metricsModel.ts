@@ -1,4 +1,6 @@
-import type { MetricsGranularity, MetricsPeopleFilters, MetricsPerson, PositionLevel } from '../../types/metrics'
+import { PORTAL_SECTIONS, portalTopic, primaryPortalSection } from '../../config/portal.ts'
+import type { MetricsGranularity, MetricsPeopleFilters, MetricsPerson, NewsletterMetric, PositionLevel } from '../../types/metrics'
+import type { Newsletter } from '../../types'
 
 export const GRANULARITIES: { id: MetricsGranularity; label: string; range: string; phrase: string }[] = [
   { id: 'day', label: 'Día', range: 'Últimos 30 días', phrase: 'en los últimos 30 días' },
@@ -36,6 +38,21 @@ export const formatNumber = (value: number) => value.toLocaleString('es-AR')
 export const percent = (part: number, total: number) => total ? `${Math.round(part / total * 100)}%` : '—'
 export const formatDateTime = (iso: string | null) => iso ? new Date(iso).toLocaleString('es-AR', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }).replace(/\./g, '') : '—'
 export const formatShortDate = (iso: string | null) => iso ? fmt(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : '—'
+
+// Aperturas sumadas por sección. Cada publicación cuenta solo en su sección principal, así el total no se duplica.
+export function sectionViews(metrics: Pick<NewsletterMetric, 'id' | 'topic' | 'status' | 'views' | 'demo'>[], items: Pick<Newsletter, 'id' | 'topic' | 'tags' | 'section'>[]) {
+  const byId = new Map(items.map(item => [item.id, item]))
+  const totals = PORTAL_SECTIONS.map(section => ({ id: section.id as string, title: section.title as string, views: 0, published: 0 }))
+  for (const metric of metrics) {
+    if (metric.demo) continue
+    const item = byId.get(metric.id)
+    const title = item ? primaryPortalSection(item)?.title : portalTopic(metric.topic)
+    const total = totals.find(section => section.title === title) ?? totals[totals.length - 1]
+    total.views += metric.views
+    if (metric.status === 'publicado') total.published++
+  }
+  return totals.sort((a, b) => b.views - a.views)
+}
 
 // Semicolon and BOM: the format Excel in Spanish opens without asking.
 export function peopleCsv(rows: MetricsPerson[]) {
