@@ -1,10 +1,10 @@
 """Activate Métricas on BASE GCBA and load the previous Red's history from its workbook.
 
 Usage (PowerShell, paths in quotes):
-  python scripts/import_metrics_history.py --xlsx "Red de Conexion Gerencial.xlsx"           # rehearsal, rolled back
-  python scripts/import_metrics_history.py --xlsx "Red de Conexion Gerencial.xlsx" --apply   # commits
+  python scripts/import_metrics_history.py          # rehearsal, rolled back
+  python scripts/import_metrics_history.py --apply   # commits
 
-One transaction: supabase/rcg_metrics.sql plus rcg_private.import_metrics_history with the sheets
+One transaction: rcg_metrics.sql, rcg_directory_portal_activity.sql and rcg_private.import_metrics_history with the sheets
 Accesos, VistasDetalle, Busquedas and Eliminados (manual deletions only). Protected tables are
 checksummed before and after. The SQL with personal data lives in ignored .local/ only while it runs.
 """
@@ -81,7 +81,9 @@ def build_sql(history: dict[str, list[dict]], apply: bool) -> str:
     payloads = [json.dumps(history[name], ensure_ascii=False) for name in ['logins', 'views', 'searches', 'departures']]
     if any(QUOTE in payload for payload in payloads):
         raise SystemExit('El libro contiene el delimitador reservado; no se generó SQL.')
-    migration = re.sub(r'(?m)^(begin;|commit;)\s*$', '', (ROOT / 'supabase' / 'rcg_metrics.sql').read_text(encoding='utf-8'))
+    # The second file redefines record_activity, so it always goes after the first.
+    migration = '\n'.join(re.sub(r'(?m)^(begin;|commit;)\s*$', '', (ROOT / 'supabase' / name).read_text(encoding='utf-8'))
+                          for name in ['rcg_metrics.sql', 'rcg_directory_portal_activity.sql'])
     before = ',\n'.join(f"('{table}', {checksum(table)})" for table in PROTECTED)
     after = '\n'.join(f"""do $$ begin if (select value from metrics_protected where entity = '{table}') is distinct from {checksum(table)}
   then raise exception 'Protected records changed: {table}'; end if; end $$;""" for table in PROTECTED)
@@ -100,6 +102,8 @@ insert into metrics_import select rcg_private.import_metrics_history({args});
 {after}
 select (select stats from metrics_import) as import,
   (select jsonb_object_agg(source || ':' || kind, n) from (select source, kind, count(*) as n from rcg_private.member_activity group by 1, 2) x) as activity_rows,
+  (select jsonb_object_agg(starts, n) from (select activity_date as starts, jsonb_build_object('nuevo', count(distinct person_id) filter (where source <> 'xlsx'),
+    'anterior', count(distinct person_id) filter (where source = 'xlsx')) as n from rcg_private.member_activity where activity_date > current_date - 14 group by 1) d) as last_days,
   (select count(*) from rcg_private.directory_searches) as searches,
   (select count(*) from rcg_private.metrics_departures) as departures,
   (select count(*) from rcg_private.metrics_people() m where m.active) as members,
@@ -127,7 +131,7 @@ def run(sql: str, apply: bool) -> list[dict]:
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('--xlsx', type=Path, default=ROOT / 'Red de Conexion Gerencial.xlsx')
+    parser.add_argument('--xlsx', type=Path, default=ROOT / 'Directorio Red Gerencial .xlsx')
     parser.add_argument('--apply', action='store_true', help='confirmar los cambios; sin esta opción se revierten')
     args = parser.parse_args()
     data = read_history(args.xlsx)

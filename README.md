@@ -158,6 +158,9 @@ ingresaron. `supabase/rcg_metrics.sql` registra la actividad agregada por
 persona y día en `rcg_private`; `scripts/import_metrics_history.py` aplica la
 migración y carga la historia de la Red anterior desde el XLSX local (ensayo
 con reversión por defecto, `--apply` para confirmar).
+Los ingresos al directorio anterior (`source = 'xlsx'`) y a este se muestran por separado.
+`scripts/import_people.py` agrega al Directorio solo a quienes faltan según ese mismo XLSX,
+comparando por correo y CUIT, sin modificar los perfiles existentes ni crear cuentas.
 
 `supabase/rcg_notifications_realtime.sql` (opcional, después de
 `rcg_administration_intake.sql`) envía los avisos nuevos en tiempo real por un canal

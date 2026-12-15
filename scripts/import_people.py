@@ -1,157 +1,107 @@
-"""Import the directory worksheet into the private BASE GCBA schema.
+"""Add the people missing from the Directory, reading the previous Red's workbook.
 
-Only the active directory fields are copied. The workbook, generated SQL and
-any credentials must never be committed to the public repository.
-Requires: Python with openpyxl, Node/npm and an authenticated Supabase CLI.
+Usage (PowerShell, paths in quotes):
+  python scripts/import_people.py            # rehearsal, rolled back
+  python scripts/import_people.py --apply    # commits
+
+Someone already in the Directory, by email or by CUIT/CUIL, is never modified or duplicated; the
+transaction aborts if any existing row changes. People listed as removed in the workbook are skipped.
+It does not create accounts: see provision_cuit_users.py. The workbook must never be committed.
 """
-
 from __future__ import annotations
 
-import shutil
-import subprocess
-import tempfile
+import argparse
+import json
+import re
 from datetime import datetime
 from pathlib import Path
 
 from openpyxl import load_workbook
 
+from import_metrics_history import run
+from supabase_project import ROOT
 
-PROJECT_REF = "pnhskmlejdaklwkvasxp"  # BASE GCBA
-SCHEMA = "red_conexion_gerencial"
-SHEET = "Respuestas de formulario 1"
-ROOT = Path(__file__).resolve().parents[1]
-COLUMNS = (
-    "source_sheet",
-    "source_row",
-    "source_registered_at",
-    "given_name",
-    "family_name",
-    "position_title",
-    "ministry",
-    "secretariat",
-    "directorate",
-    "phone",
-    "email",
-    "advisory_topics",
-)
+SHEET = 'Respuestas de formulario 1'
+BASIS = 'CUIT validado en XLSX Directorio; alta de faltantes desde el directorio anterior'
+QUOTE = '$rcg_people$'
 
 
-def sql_value(value: object) -> str:
-    if value is None:
-        return "NULL"
-    if isinstance(value, datetime):
-        value = value.isoformat(sep=" ")
-    return "'" + str(value).replace("\x00", "").replace("'", "''") + "'"
-
-
-def trimmed(value: object) -> str | None:
-    if value is None:
-        return None
-    # Excel guarda teléfonos y CUIT como números: 1145678901 llega como 1145678901.0.
+def text(value: object) -> str:
+    # Excel guarda teléfonos y CUIT como números: 1145678901 puede llegar como 1145678901.0.
     if isinstance(value, float) and value.is_integer():
         value = int(value)
-    result = str(value).strip()
-    return result or None
+    return re.sub(r'\s+', ' ', str(value)).strip() if value is not None else ''
 
 
-def main() -> None:
-    sources = list(ROOT.glob("*.xlsx"))
-    if len(sources) != 1:
-        raise SystemExit("Se esperaba exactamente un archivo XLSX en la raíz.")
+def digits(value: object) -> str:
+    return re.sub(r'\D', '', text(value))
 
-    workbook = load_workbook(sources[0], read_only=True, data_only=True)
-    if SHEET not in workbook.sheetnames:
-        raise SystemExit("No se encontró la hoja de respuestas del directorio.")
-    sheet = workbook[SHEET]
-    headers = next(sheet.iter_rows(min_row=1, max_row=1, values_only=True))
-    if trimmed(headers[1]) != "Apellido" or trimmed(headers[3]) != "Nombre":
-        raise SystemExit("Las columnas del XLSX no coinciden con el importador.")
-    if "Email" not in str(headers[9]) or "Cuit" not in str(headers[11]):
-        raise SystemExit("La estructura del XLSX cambió; se canceló la importación.")
 
-    records: list[tuple[object, ...]] = []
-    seen_emails: set[str] = set()
-    for row_number, row in enumerate(sheet.iter_rows(min_row=2, values_only=True), 2):
-        if not any(value is not None and str(value).strip() for value in row):
-            continue
-        email = trimmed(row[9])
-        if not email or email.count("@") != 1 or email.lower() in seen_emails:
-            raise SystemExit(f"Email faltante, inválido o repetido en la fila {row_number}.")
-        seen_emails.add(email.lower())
-        required = (trimmed(row[3]), trimmed(row[1]), trimmed(row[4]), trimmed(row[5]))
-        if any(value is None for value in required):
-            raise SystemExit(f"Falta un campo obligatorio en la fila {row_number}.")
-        records.append(
-            (
-                SHEET,
-                row_number,
-                row[0] if isinstance(row[0], datetime) else None,
-                required[0],
-                required[1],
-                required[2],
-                required[3],
-                trimmed(row[6]),
-                trimmed(row[7]),
-                trimmed(row[8]) or "",
-                email,
-                trimmed(row[10]),
-            )
-        )
+def read_people(path: Path) -> tuple[list[dict], int]:
+    workbook = load_workbook(path, read_only=True, data_only=True)
+    rows = list(workbook[SHEET].iter_rows(values_only=True))
+    removed = list(workbook['Eliminados'].iter_rows(min_row=2, values_only=True))
     workbook.close()
-
-    cli = shutil.which("npx")
-    if not cli:
-        raise SystemExit("No se encontró npx para ejecutar Supabase CLI.")
-    print(f"Registros válidos preparados: {len(records)}. Destino: BASE GCBA/{SCHEMA}.people")
-
-    for offset in range(0, len(records), 75):
-        batch = records[offset : offset + 75]
-        values = ",\n".join("(" + ", ".join(sql_value(value) for value in record) + ")" for record in batch)
-        statement = (
-            "begin;\n"
-            f"insert into {SCHEMA}.people ({', '.join(COLUMNS)}) values\n{values}\n"
-            "on conflict do nothing;\n"
-            "commit;\n"
-        )
-        temporary_path: Path | None = None
-        try:
-            with tempfile.NamedTemporaryFile(
-                mode="w", encoding="utf-8", suffix=".sql", prefix="rcg-import-", delete=False
-            ) as temporary:
-                temporary.write(statement)
-                temporary_path = Path(temporary.name)
-            completed = subprocess.run(
-                [
-                    cli,
-                    "--yes",
-                    "supabase@latest",
-                    "db",
-                    "query",
-                    "--linked",
-                    "--project-ref",
-                    PROJECT_REF,
-                    "--file",
-                    str(temporary_path),
-                    "--agent",
-                    "no",
-                    "--output-format",
-                    "text",
-                ],
-                cwd=ROOT,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            if completed.returncode:
-                raise SystemExit(
-                    f"Falló el lote {offset // 75 + 1} (código {completed.returncode}). "
-                    "No se muestran mensajes SQL para proteger los datos personales."
-                )
-        finally:
-            if temporary_path is not None:
-                temporary_path.unlink(missing_ok=True)
-        print(f"Lote {offset // 75 + 1}: procesados {len(batch)} registros.")
+    headers = [text(value) for value in rows[0]]
+    if headers[1] != 'Apellido' or headers[3] != 'Nombre' or not headers[9].startswith('Email') or headers[11] != 'Cuit':
+        raise SystemExit('La estructura del XLSX cambió; se canceló la importación.')
+    kept = {digits(row[11]) for row in rows[1:]}
+    gone = {digits(row[11]) for row in removed if row[13] == 'ELIMINADO_MANUAL'} - kept - {''}
+    people, emails = [], set()
+    for number, row in enumerate(rows[1:], 2):
+        if not any(text(value) for value in row):
+            continue
+        email = text(row[9]).lower()
+        if email.count('@') != 1 or email in emails or not all(text(row[i]) for i in (1, 3, 4, 5)):
+            raise SystemExit(f'Faltan datos obligatorios o el correo está repetido en la fila {number}.')
+        emails.add(email)
+        if digits(row[11]) in gone:
+            continue
+        people.append({'row': number, 'at': row[0].isoformat() if isinstance(row[0], datetime) else None, 'given': text(row[3]), 'family': text(row[1]),
+                       'role': text(row[4]), 'ministry': text(row[5]), 'secretariat': text(row[6]), 'directorate': text(row[7]), 'phone': text(row[8]),
+                       'email': email, 'topics': text(row[10]), 'key': digits(row[11])})
+    return people, len(rows) - 1
 
 
-if __name__ == "__main__":
-    main()
+def build_sql(people: list[dict], apply: bool) -> str:
+    payload = json.dumps(people, ensure_ascii=False)
+    if QUOTE in payload:
+        raise SystemExit('El libro contiene el delimitador reservado; no se generó SQL.')
+    return f"""begin;
+select set_config('rcg.admin_reason', 'Alta de faltantes desde el directorio anterior', true);
+create temporary table people_before on commit drop as select id, to_jsonb(p) as value from red_conexion_gerencial.people p;
+create temporary table source on commit drop as
+  select * from jsonb_to_recordset({QUOTE}{payload}{QUOTE}::jsonb) x("row" integer, at timestamp, given text, family text, role text, ministry text,
+    secretariat text, directorate text, phone text, email text, topics text, key text);
+create temporary table missing on commit drop as
+  select gen_random_uuid() as id, s.* from source s
+  where not exists(select 1 from red_conexion_gerencial.people p where lower(trim(p.email)) = s.email)
+    and not exists(select 1 from rcg_private.directory_link_keys k where k.link_key = s.key);
+insert into red_conexion_gerencial.people(id, source_sheet, source_row, source_registered_at, given_name, family_name, position_title, ministry,
+    secretariat, directorate, directorate_id, phone, email, advisory_topics)
+  select m.id, '{SHEET}', m."row", m.at, m.given, m.family, m.role, m.ministry, nullif(m.secretariat, ''), nullif(m.directorate, ''),
+    (select d.id from red_conexion_gerencial.directorates d where lower(trim(d.name)) = lower(m.directorate) and lower(trim(d.ministry)) = lower(m.ministry)
+      and lower(trim(coalesce(d.secretariat, ''))) = lower(m.secretariat) and d.is_active limit 1),
+    m.phone, m.email, nullif(m.topics, '')
+  from missing m;
+insert into rcg_private.directory_link_keys(person_id, link_key, verified_at, verification_basis)
+  select id, key, now(), '{BASIS}' from missing where rcg_private.valid_link_key(key);
+do $$ begin
+  if exists(select 1 from people_before b left join red_conexion_gerencial.people p on p.id = b.id where to_jsonb(p) is distinct from b.value)
+    then raise exception 'Existing people changed'; end if;
+end $$;
+select (select count(*) from people_before) as before, (select count(*) from red_conexion_gerencial.people) as after,
+  (select count(*) from missing) as added, (select count(*) from missing m join rcg_private.directory_link_keys k on k.person_id = m.id) as with_key,
+  (select jsonb_agg("row" order by "row") from missing) as rows, {'true' if apply else 'false'} as committed;
+{'commit' if apply else 'rollback'};
+"""
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('--xlsx', type=Path, default=ROOT / 'Directorio Red Gerencial .xlsx')
+    parser.add_argument('--apply', action='store_true', help='confirmar los cambios; sin esta opción se revierten')
+    args = parser.parse_args()
+    found, total = read_people(args.xlsx)
+    print(json.dumps({'workbook': total, 'eligible': len(found)}))
+    print(json.dumps(run(build_sql(found, args.apply), args.apply), ensure_ascii=False, indent=1))

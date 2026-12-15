@@ -139,6 +139,18 @@ test('usage metrics: activity recording, history backfill, aggregates, filters a
  assert.equal(after.growth.find(b=>b.starts==='2026-05-01').subgerente,2,'the departure counts until it leaves');assert.equal(june.subgerente,1)
  assert.equal(after.growth[0].joined,2)
  assert.deepEqual((await people({status:'never'})).counts,{all:4,never:0,entered:4})
+ // Both Reds on the same day: one visitor, counted once in each.
+ await db.exec('reset role')
+ await db.query("insert into rcg_private.member_activity(person_id,activity_date,kind) values($1,'2026-05-04','visit')",[uid(5)])
+ await load();await actor(1)
+ const both=(await rpc('admin_metrics',['month'])).activity
+ const split=starts=>{const b=both.find(x=>x.starts===starts);return [b.visitors,b.previousVisitors,b.currentVisitors]}
+ assert.deepEqual(split('2026-05-01'),[1,1,1]);assert.deepEqual(split('2026-10-01'),[2,0,2])
+ await db.exec('reset role');await db.query("delete from rcg_private.member_activity where person_id=$1 and source='app'",[uid(5)])
+ // Reapplying never repeats an opening already recorded by the app for the same reaction and day.
+ const before=(await db.query("update rcg_private.member_activity set source='app' where source='history' returning person_id,kind,activity_date::text as day")).rows;await db.exec(metrics)
+ assert.equal((await db.query("select count(*)::int as n from rcg_private.member_activity where source='history'")).rows[0].n,0)
+ for(const row of before)await db.query("update rcg_private.member_activity set source='history' where source='app' and person_id=$1 and kind=$2 and activity_date=$3",[row.person_id,row.kind,row.day])
  // Directory status ignores old workbook activity and shared Auth logins.
  await db.exec('reset role');await db.exec(await migration('rcg_directory_portal_activity.sql'))
  await db.exec(await migration('rcg_directory_portal_activity.sql'))

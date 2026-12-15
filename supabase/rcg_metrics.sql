@@ -17,8 +17,12 @@ create table if not exists rcg_private.member_activity (
   source text not null default 'app' check (source in ('app','history','xlsx')),
   check ((kind = 'newsletter') = (newsletter_id is not null)),
   check (profile_id is null or kind = 'profile'),
-  constraint member_activity_day unique nulls not distinct (person_id, activity_date, kind, newsletter_id, profile_id)
+  constraint member_activity_day unique nulls not distinct (person_id, activity_date, kind, newsletter_id, profile_id, source)
 );
+-- Both Reds were in use at the same time: one day can hold activity in the previous one ('xlsx') and in this one.
+alter table rcg_private.member_activity drop constraint if exists member_activity_day;
+alter table rcg_private.member_activity add constraint member_activity_day
+  unique nulls not distinct (person_id, activity_date, kind, newsletter_id, profile_id, source);
 create index if not exists member_activity_date on rcg_private.member_activity(activity_date);
 create index if not exists member_activity_newsletter on rcg_private.member_activity(newsletter_id) where newsletter_id is not null;
 create index if not exists member_activity_profile on rcg_private.member_activity(profile_id) where profile_id is not null;
@@ -205,6 +209,8 @@ begin
       from buckets b left join members m on m.joined_on < b.ends group by b.starts, b.ends) g),
     'activity', (select jsonb_agg(jsonb_build_object('starts', b.starts,
         'visitors', (select count(distinct a.person_id) from activity a where a.activity_date >= b.starts and a.activity_date < b.ends),
+        'currentVisitors', (select count(distinct a.person_id) from activity a where a.source <> 'xlsx' and a.activity_date >= b.starts and a.activity_date < b.ends),
+        'previousVisitors', (select count(distinct a.person_id) from activity a where a.source = 'xlsx' and a.activity_date >= b.starts and a.activity_date < b.ends),
         'newsletterVisitors', (select count(distinct a.person_id) from activity a where a.kind in ('newsletters','newsletter') and a.activity_date >= b.starts and a.activity_date < b.ends),
         'directoryUsers', (select count(distinct a.person_id) from activity a where a.kind in ('search','profile') and a.activity_date >= b.starts and a.activity_date < b.ends),
         'newsletterViews', (select coalesce(sum(a.hits), 0) from activity a where a.kind = 'newsletter' and a.activity_date >= b.starts and a.activity_date < b.ends),
@@ -360,6 +366,8 @@ from red_conexion_gerencial.member_accounts a
 join auth.users u on u.id = a.auth_user_id
 cross join lateral (values (u.last_sign_in_at), (a.password_changed_at)) e(at)
 where u.raw_app_meta_data->>'rcg_initial_cuit' = 'true' and e.at is not null
+  and not exists(select 1 from rcg_private.member_activity m where m.person_id = a.person_id and m.kind = 'visit' and m.source = 'app'
+    and m.activity_date = rcg_private.local_date(e.at))
 on conflict on constraint member_activity_day do nothing;
 
 insert into rcg_private.member_activity(user_id, person_id, activity_date, kind, newsletter_id, first_at, last_at, source)
@@ -367,6 +375,8 @@ select r.user_id, a.person_id, rcg_private.local_date(r.created_at), k.kind, k.n
 from red_conexion_gerencial.newsletter_reactions r
 join red_conexion_gerencial.member_accounts a on a.auth_user_id = r.user_id
 cross join lateral (values ('visit', null::uuid), ('newsletter', r.newsletter_id)) k(kind, newsletter_id)
+where not exists(select 1 from rcg_private.member_activity m where m.person_id = a.person_id and m.kind = k.kind and m.source = 'app'
+  and m.newsletter_id is not distinct from k.newsletter_id and m.activity_date = rcg_private.local_date(r.created_at))
 on conflict on constraint member_activity_day do nothing;
 
 commit;

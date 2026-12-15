@@ -15,7 +15,8 @@ import type { MetricsGranularity, MetricsOverview, MetricsPeopleFilters, Metrics
 import './metrics.css'
 
 const ACTIVITY: ChartSeries[] = [
-  { key: 'visitors', label: 'Ingresaron a la Red', color: 'var(--metrics-visit)' },
+  { key: 'previousVisitors', label: 'Directorio anterior', color: 'var(--metrics-previous)' },
+  { key: 'currentVisitors', label: 'Directorio nuevo', color: 'var(--metrics-visit)' },
 ]
 const GROWTH: ChartSeries[] = LEVELS.map(level => ({ key: level.id, label: level.plural, color: level.color }))
 
@@ -55,8 +56,8 @@ function Charts({ data }: { data: MetricsOverview }) {
     return [`Aperturas de newsletters: ${formatNumber(bucket.newsletterViews)}`]
   }
   const range = GRANULARITIES.find(item => item.id === data.granularity)?.phrase
-  const sources = [data.historySince && data.historyUntil && `Red anterior: del ${formatShortDate(data.historySince)} al ${formatShortDate(data.historyUntil)}.`,
-    data.trackingSince ? `Red actual: desde el ${formatShortDate(data.trackingSince)}.` : 'Red actual: desde la activación de esta sección.'].filter(Boolean).join(' ')
+  const sources = [data.historySince && data.historyUntil && `Directorio anterior: del ${formatShortDate(data.historySince)} al ${formatShortDate(data.historyUntil)}.`,
+    data.trackingSince ? `Directorio nuevo: desde el ${formatShortDate(data.trackingSince)}.` : 'Directorio nuevo: desde la activación de esta sección.'].filter(Boolean).join(' ')
   return <>
     <ChartCard title="Evolución de integrantes" description={<>Integrantes al cierre de cada período según su cargo. {formatNumber(joined)} {joined === 1 ? 'alta' : 'altas'}{left ? ` y ${formatNumber(left)} ${left === 1 ? 'baja' : 'bajas'}` : ''} {range}.</>}
       table={<table className="administration-table"><thead><tr><th>Período</th>{GROWTH.map(item => <th key={item.key}>{item.label}</th>)}<th>Total</th><th>Altas</th><th>Bajas</th></tr></thead>
@@ -65,11 +66,11 @@ function Charts({ data }: { data: MetricsOverview }) {
         values={data.growth.map(bucket => [bucket.gerente, bucket.subgerente, bucket.otro])} extra={growthExtra} endLabel={formatNumber(total)} />
       <Coverage coverage={data.coverage} />
     </ChartCard>
-    <ChartCard title="Ingresos a la Red" description={<>Personas distintas que entraron a la Red en cada período. {sources}</>}
+    <ChartCard title="Ingresos a la Red" description={<>Personas distintas que entraron a cada directorio en cada período. Quien usó los dos cuenta en ambos. {sources}</>}
       table={<table className="administration-table"><thead><tr><th>Período</th>{ACTIVITY.map(item => <th key={item.key}>{item.label}</th>)}<th>Aperturas de newsletters</th></tr></thead>
-        <tbody>{data.activity.map((bucket, i) => <tr key={bucket.starts}><td>{periods[i]}</td><td className="metrics-number">{formatNumber(bucket.visitors)}</td><td className="metrics-number">{formatNumber(bucket.newsletterViews)}</td></tr>)}</tbody></table>}>
+        <tbody>{data.activity.map((bucket, i) => <tr key={bucket.starts}><td>{periods[i]}</td><td className="metrics-number">{formatNumber(bucket.previousVisitors)}</td><td className="metrics-number">{formatNumber(bucket.currentVisitors)}</td><td className="metrics-number">{formatNumber(bucket.newsletterViews)}</td></tr>)}</tbody></table>}>
       <MetricsColumnChart title="Ingresos a la Red" labels={labels} periods={periods} series={ACTIVITY}
-        values={data.activity.map(bucket => [bucket.visitors])} extra={activityExtra} />
+        values={data.activity.map(bucket => [bucket.previousVisitors, bucket.currentVisitors])} extra={activityExtra} />
     </ChartCard>
   </>
 }
@@ -125,6 +126,6 @@ export function MetricsPanel() {
       </div>}
     {query.data && <Rankings data={query.data} />}
     <MetricsPeople filters={peopleFilters} onChange={setPeopleFilters} />
-    <p className="administration-source-note"><Info size={17} /><span>Fecha de alta: la inscripción en el formulario de la Red o, para las incorporaciones posteriores, la aprobación administrativa. Las bajas incluyen las eliminaciones manuales de la Red anterior. Un ingreso se cuenta una vez por persona y por día. La historia de ingresos hasta octubre de 2026 proviene del registro de la Red anterior, vinculado por correo. Se excluyen las cuentas de prueba.</span></p>
+    <p className="administration-source-note"><Info size={17} /><span>Fecha de alta: la inscripción en el formulario de la Red o, para las incorporaciones posteriores, la aprobación administrativa. Las bajas incluyen las eliminaciones manuales de la Red anterior. Un ingreso se cuenta una vez por persona y por día. Los ingresos al directorio anterior provienen de su propio registro, vinculado por correo. Se excluyen las cuentas de prueba.</span></p>
   </div>
 }
