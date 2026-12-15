@@ -15,7 +15,6 @@ import './metrics.css'
 
 const ACTIVITY: ChartSeries[] = [
   { key: 'visitors', label: 'Ingresaron a la Red', color: 'var(--metrics-visit)' },
-  { key: 'newsletterVisitors', label: 'Entraron al Portal', color: 'var(--metrics-newsletter)' },
 ]
 const GROWTH: ChartSeries[] = LEVELS.map(level => ({ key: level.id, label: level.plural, color: level.color }))
 
@@ -65,11 +64,11 @@ function Charts({ data }: { data: MetricsOverview }) {
         values={data.growth.map(bucket => [bucket.gerente, bucket.subgerente, bucket.otro])} extra={growthExtra} endLabel={formatNumber(total)} />
       <Coverage coverage={data.coverage} />
     </ChartCard>
-    <ChartCard title="Ingresos a la Red" description={<>Personas distintas que entraron a la Red y al Portal en cada período. {sources}</>}
+    <ChartCard title="Ingresos a la Red" description={<>Personas distintas que entraron a la Red en cada período. {sources}</>}
       table={<table className="administration-table"><thead><tr><th>Período</th>{ACTIVITY.map(item => <th key={item.key}>{item.label}</th>)}<th>Aperturas de newsletters</th></tr></thead>
-        <tbody>{data.activity.map((bucket, i) => <tr key={bucket.starts}><td>{periods[i]}</td><td className="metrics-number">{formatNumber(bucket.visitors)}</td><td className="metrics-number">{formatNumber(bucket.newsletterVisitors)}</td><td className="metrics-number">{formatNumber(bucket.newsletterViews)}</td></tr>)}</tbody></table>}>
+        <tbody>{data.activity.map((bucket, i) => <tr key={bucket.starts}><td>{periods[i]}</td><td className="metrics-number">{formatNumber(bucket.visitors)}</td><td className="metrics-number">{formatNumber(bucket.newsletterViews)}</td></tr>)}</tbody></table>}>
       <MetricsColumnChart title="Ingresos a la Red" labels={labels} periods={periods} series={ACTIVITY}
-        values={data.activity.map(bucket => [bucket.visitors, bucket.newsletterVisitors])} extra={activityExtra} />
+        values={data.activity.map(bucket => [bucket.visitors])} extra={activityExtra} />
     </ChartCard>
   </>
 }
@@ -101,7 +100,7 @@ export function MetricsPanel() {
     { id: 'members', label: 'Integrantes de la Red', value: summary?.members, note: summary && `${formatNumber(summary.gerentes)} gerentes · ${formatNumber(summary.subgerentes)} subgerentes`, icon: UsersRound, onClick: () => show('metrics-charts') },
     { id: 'entered', label: 'Ingresaron a la Red', value: summary?.entered, note: summary && `${percent(summary.entered, summary.members)} de los integrantes`, icon: LogIn, onClick: () => showPeople('entered') },
     { id: 'never', label: 'Nunca ingresaron', value: never, note: summary && never !== undefined && `${percent(never, summary.members)} · ver quiénes`, icon: UserRoundX, onClick: () => showPeople('never') },
-    { id: 'newsletters', label: 'Entraron al Portal', value: summary?.newsletterVisitors, note: summary && `${formatNumber(summary.newsletterReaders)} leyeron al menos una`, icon: BookOpenText, onClick: () => show('metrics-ranking') },
+    { id: 'newsletters', label: 'Leyeron publicaciones', value: summary?.newsletterReaders, note: summary && `${percent(summary.newsletterReaders, summary.members)} de los integrantes`, icon: BookOpenText, onClick: () => show('metrics-ranking') },
   ]
   return <div className="metrics-panel">
     <Surface className="administration-intro"><div><h1>Métricas</h1><p>Seguí cuántos integrantes tiene la Red, quiénes ingresan y qué newsletters se leen.</p></div><div className="administration-kpis">
